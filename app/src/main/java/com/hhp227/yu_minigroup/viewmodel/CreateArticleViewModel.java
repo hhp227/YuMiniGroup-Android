@@ -1,7 +1,6 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
 import android.graphics.Bitmap;
-import android.text.Html;
 import android.text.Spannable;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
@@ -22,7 +21,7 @@ import com.hhp227.yu_minigroup.helper.PreferenceManager;
 import java.util.*;
 
 public class CreateArticleViewModel extends ViewModel {
-    private static final String PROGRESS = "progress", ARTICLE_ID = "articleId", MESSAGE = "message";
+    private static final String PROGRESS = "progress", ARTICLE_KEY = "article", MESSAGE = "message";
 
     private final MutableLiveData<List<Object>> mContentList = new MutableLiveData<>();
 
@@ -32,9 +31,7 @@ public class CreateArticleViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private StringBuilder mMakeHtmlContents;
-
-    private final String mArtlNum, mArtlKey;
+    private final String mArticleKey;
 
     private final SavedStateHandle mSavedStateHandle;
 
@@ -42,8 +39,7 @@ public class CreateArticleViewModel extends ViewModel {
 
     public CreateArticleViewModel(SavedStateHandle savedStateHandle) {
         mSavedStateHandle = savedStateHandle;
-        mArtlNum = savedStateHandle.get("artl_num");
-        mArtlKey = savedStateHandle.get("artl_key");
+        mArticleKey = savedStateHandle.get("artl_key");
         mImageList = savedStateHandle.get("img");
         articleRepository = new ArticleRepository(savedStateHandle.get("grp_id"), savedStateHandle.get("grp_key"));
         String title = mSavedStateHandle.get("sbjt");
@@ -84,12 +80,12 @@ public class CreateArticleViewModel extends ViewModel {
         return mSavedStateHandle.getLiveData(PROGRESS);
     }
 
-    public void setArticleId(String id) {
-        mSavedStateHandle.set(ARTICLE_ID, id);
+    public void setArticleKey(String key) {
+        mSavedStateHandle.set(ARTICLE_KEY, key);
     }
 
-    public LiveData<String> getArticleId() {
-        return mSavedStateHandle.getLiveData(ARTICLE_ID);
+    public LiveData<String> getArticleKey() {
+        return mSavedStateHandle.getLiveData(ARTICLE_KEY);
     }
 
     public void setMessage(String message) {
@@ -152,10 +148,9 @@ public class CreateArticleViewModel extends ViewModel {
 
     public void actionSend(Spannable spannableTitle, Spannable spannableContent, List<Object> contentList) {
         String title = spannableTitle.toString();
-        String content = Html.toHtml(spannableContent, Html.TO_HTML_PARAGRAPH_LINES_INDIVIDUAL);
+        String content = spannableContent.toString();
 
         if (!title.isEmpty() && !(TextUtils.isEmpty(content) && contentList.size() < 2)) {
-            mMakeHtmlContents = new StringBuilder();
             mImageList = new ArrayList<>();
 
             setProgress(0);
@@ -180,11 +175,11 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionCreate(final String title, final String content) {
-        articleRepository.addArticle(mCookieManager.getCookie(EndPoint.LOGIN), mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.addArticle(mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setProgress(-1);
-                setArticleId((String) data);
+                setArticleKey((String) data);
                 setMessage("전송완료");
             }
 
@@ -202,14 +197,14 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionUpdate(final String title, final String content) {
-        articleRepository.setArticle(mCookieManager.getCookie(EndPoint.LOGIN), mArtlNum, mArtlKey, title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.setArticle(mArticleKey, title, content, mImageList, getYouTubeItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 if (data != null) {
                     ArticleItem articleItem = (ArticleItem) data;
 
                     setProgress(-1);
-                    setArticleId(articleItem.getId());
+                    setArticleKey(mArticleKey);
                     setMessage("수정완료");
                 }
             }
@@ -252,10 +247,6 @@ public class CreateArticleViewModel extends ViewModel {
             mImageList.add(imageUrl);
         setProgress((int) ((double) (position) / (contentList.size() - 1) * 100));
         try {
-            String test = (isYoutube ? "<p><embed title=\"YouTube video player\" class=\"youtube-player\" autostart=\"true\" src=\"//www.youtube.com/embed/" + imageUrl + "?autoplay=1\"  width=\"488\" height=\"274\"></embed><p>" // 유튜브 태그
-                    : ("<p><img src=\"" + imageUrl + "\" width=\"488\"><p>")) + (position < contentList.size() - 1 ? "<br>": "");
-
-            mMakeHtmlContents.append(test);
             if (position < contentList.size() - 1) {
                 position++;
                 Thread.sleep(isYoutube ? 0 : 700);
@@ -264,7 +255,7 @@ public class CreateArticleViewModel extends ViewModel {
                 itemTypeCheck(position, spannableTitle, spannableContent, contentList);
             } else {
                 String title = spannableTitle.toString();
-                String content = (!TextUtils.isEmpty(spannableContent) ? Html.toHtml(spannableContent, Html.TO_HTML_PARAGRAPH_LINES_INDIVIDUAL) + "<p><br data-mce-bogus=\"1\"></p>" : "") + mMakeHtmlContents.toString();
+                String content = spannableContent.toString();
 
                 typeCheck(title, content);
             }
@@ -276,14 +267,14 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void itemTypeCheck(int position, Spannable spannableTitle, Spannable spannableContent, List<Object> contentList) {
-        if (contentList.get(position) instanceof String) {
-            String image = (String) contentList.get(position);
+        if (contentList.get(position) instanceof Bitmap) {
+            Bitmap bitmap = (Bitmap) contentList.get(position);
 
-            uploadProcess(spannableTitle, spannableContent, contentList, position, image, false);
-        } else if (contentList.get(position) instanceof Bitmap) {////////////// 리팩토링 요망
-            Bitmap bitmap = (Bitmap) contentList.get(position);// 수정
+            uploadImage(spannableTitle, spannableContent, contentList, position, bitmap);
+        } else if (contentList.get(position) instanceof String) {
+            String imageSrc = (String) contentList.get(position);
 
-            uploadImage(spannableTitle, spannableContent, contentList, position, bitmap); // 수정
+            uploadProcess(spannableTitle, spannableContent, contentList, position, imageSrc, false);
         } else if (contentList.get(position) instanceof YouTubeItem) {
             YouTubeItem youTubeItem = (YouTubeItem) contentList.get(position);
 

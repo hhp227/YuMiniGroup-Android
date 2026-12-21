@@ -85,7 +85,7 @@ public class TabHostLayoutFragment extends Fragment {
         List<Fragment> fragmentList = Stream.<Fragment>builder()
                 .add(tab1Fragment)
                 .add(new Tab2Fragment())
-                .add(Tab3Fragment.newInstance(mGroupId))
+                .add(Tab3Fragment.newInstance(mGroupId, mKey))
                 .add(Tab4Fragment.newInstance(mIsAdmin, mGroupId, mGroupImage, mKey))
                 .build()
                 .collect(Collectors.toList());

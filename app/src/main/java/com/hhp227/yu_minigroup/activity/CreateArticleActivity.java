@@ -251,8 +251,8 @@ public class CreateArticleActivity extends AppCompatActivity implements OnActivi
                 hideProgressDialog();
             }
         });
-        mViewModel.getArticleId().observe(this, articleId -> {
-            if (articleId != null && !articleId.isEmpty()) {
+        mViewModel.getArticleKey().observe(this, articleKey -> {
+            if (articleKey != null && !articleKey.isEmpty()) {
                 setResult(RESULT_OK);
                 finish();
             }

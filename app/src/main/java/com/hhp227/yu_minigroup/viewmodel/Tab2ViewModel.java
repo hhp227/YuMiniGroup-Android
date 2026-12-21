@@ -1,7 +1,5 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
-import static com.hhp227.yu_minigroup.app.EndPoint.URL_SCHEDULE;
-
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -9,27 +7,29 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
 import com.android.volley.VolleyLog;
 import com.android.volley.toolbox.StringRequest;
 import com.hhp227.yu_minigroup.app.AppController;
+import com.hhp227.yu_minigroup.app.EndPoint;
 
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Tab2ViewModel extends ViewModel {
+    // 학사일정 페이지는 AngularJS로 그려지고, 1년치 일정이 `var calData = [...]` JSON으로 페이지에 박혀 내려온다.
+    private static final Pattern CAL_DATA_PATTERN = Pattern.compile("var\\s+calData\\s*=\\s*(\\[.*?\\])\\s*;", Pattern.DOTALL);
+
     private final MutableLiveData<Boolean> mLoading = new MutableLiveData<>(false);
 
     private final MutableLiveData<List<Map<String, String>>> mItemList = new MutableLiveData<>(Collections.emptyList());
@@ -75,75 +75,63 @@ public class Tab2ViewModel extends ViewModel {
     public void fetchDataTask(Calendar calendar) {
         String year = String.valueOf(calendar.get(Calendar.YEAR));
         String month = String.format("%02d", calendar.get(Calendar.MONTH) + 1);
+        String yearMonth = year + "-" + month;
+        String endPoint = EndPoint.URL_SCHEDULE.replace("{YEAR}", year);
 
         mLoading.postValue(true);
-        AppController.getInstance().addToRequestQueue(new StringRequest(Request.Method.POST, URL_SCHEDULE, response -> {
-            List<Map<String, String>> list = new ArrayList<>();
-            //Source source = new Source(response);
-            DocumentBuilder documentBuilder;
-            Document document;
+        AppController.getInstance().addToRequestQueue(new StringRequest(Request.Method.GET, endPoint, new Response.Listener<String>() {
+            @Override
+            public void onResponse(String response) {
+                try {
+                    List<Map<String, String>> list = new ArrayList<>();
+                    Matcher matcher = CAL_DATA_PATTERN.matcher(response);
 
-            try {
-                documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-                document = documentBuilder.parse(new InputSource(new StringReader(response)));
-                Element documentElement = document.getDocumentElement();
-                NodeList elementsByTagName = documentElement.getElementsByTagName("Items");
+                    list.add(new HashMap<>()); // 0번은 달력 헤더 자리
+                    if (matcher.find()) {
+                        JSONArray calData = new JSONArray(matcher.group(1));
 
-                if (elementsByTagName != null && elementsByTagName.getLength() > 0) {
-                    for (int i = 0; i < elementsByTagName.getLength(); i++) {
-                        Element element = (Element) elementsByTagName.item(i);
-                        Element element1 = (Element) element.getElementsByTagName("Subject").item(0);
-                        Element element2 = (Element) element.getElementsByTagName("Date").item(0);
-                        Element element3 = (Element) element.getElementsByTagName("Author").item(0);
-                        Element element4 = (Element) element.getElementsByTagName("Text").item(0);
-                        Element element5 = (Element) element.getElementsByTagName("Link").item(0);
-                        Map<String, String> map = new HashMap<>();
-                        String date = getParsing(element2);
+                        for (int i = 0; i < calData.length(); i++) {
+                            JSONObject item = calData.getJSONObject(i);
+                            String startDt = item.optString("startDt");
+                            String endDt = item.optString("endDt", startDt);
 
-                        if (date.substring(0, 4).equals(year) && date.substring(date.indexOf("-") + 1).substring(0, 2).equals(month)) {
-                            map.put("date", getParsing(element2));
-                            map.put("content", getParsing(element1));
-                            list.add(map);
-                            Log.e("TEST", "element1: " + getParsing(element1) + ", element2: " + getParsing(element2) + ", element3: " + getParsing(element3) + ", element4: " + getParsing(element4) + ", element5: " + getParsing(element5));
+                            // 선택한 달에 걸쳐 있는 일정만 (yyyy-MM-dd 문자열 비교)
+                            if (startDt.length() >= 10 && startDt.substring(0, 7).compareTo(yearMonth) <= 0 && endDt.substring(0, 7).compareTo(yearMonth) >= 0) {
+                                Map<String, String> map = new HashMap<>();
+
+                                map.put("date", getPeriod(startDt, endDt));
+                                map.put("content", item.optString("text"));
+                                list.add(map);
+                            }
                         }
+                    } else {
+                        Log.w("Tab2ViewModel", "학사일정 데이터를 찾지 못했습니다: " + endPoint);
                     }
+                    mLoading.postValue(false);
+                    mItemList.postValue(list);
+                } catch (Exception e) {
+                    mLoading.postValue(false);
+                    mItemList.postValue(Collections.singletonList(new HashMap<>()));
+                    mMessage.postValue(e.getMessage());
                 }
-                /*Element infoCalendar = source.getFirstElementByClass("info_calendar case");
-
-                for (int i = 0; i < infoCalendar.getAllElements(HTMLElementName.A).size(); i++) {
-                    if (infoCalendar.getAllElements(HTMLElementName.A).get(i).getAttributeValue("id").equals("list_" + year + month))
-                        infoCalendar.getAllElements(HTMLElementName.UL).get(i).getAllElements(HTMLElementName.LI).forEach(element -> {
-                            Map<String, String> map = new HashMap<>();
-
-                            map.put("날짜", element.getFirstElement(HTMLElementName.P).getTextExtractor().toString());
-                            map.put("내용", element.getFirstElement(HTMLElementName.STRONG).getTextExtractor().toString());
-                            mList.add(map);
-                        });
-                }*/
-                mLoading.postValue(false);
-                mItemList.postValue(list);
-            } catch (Exception e) {
-                mLoading.postValue(false);
-                mMessage.postValue(e.getMessage());
             }
-        }, error -> {
-            if (error.getMessage() != null) {
+        }, new Response.ErrorListener() {
+            @Override
+            public void onErrorResponse(VolleyError error) {
+                // 연결 실패는 메시지가 null이라 조건을 걸면 로딩이 끝나지 않고 달력도 사라진다.
                 VolleyLog.e("%s", error.getMessage());
                 mLoading.postValue(false);
-                mMessage.postValue(error.getMessage());
+                mItemList.postValue(Collections.singletonList(new HashMap<>()));
+                mMessage.postValue(error.getMessage() != null ? error.getMessage() : "학사일정을 불러오지 못했습니다.");
             }
         }));
     }
 
-    private String getParsing(Element element) {
-        if (element != null) {
-            try {
-                return element.getFirstChild().getNodeValue();
-            } catch (Exception unused2) {
-                return "error";
-            }
-        } else {
-            return "error";
-        }
+    // 2026-03-03 → 03.03, 기간이면 03.30 ~ 04.08
+    private static String getPeriod(String startDt, String endDt) {
+        String start = startDt.substring(5, 10).replace("-", ".");
+        String end = endDt.length() >= 10 ? endDt.substring(5, 10).replace("-", ".") : start;
+
+        return startDt.equals(endDt) ? start : start + " ~ " + end;
     }
 }

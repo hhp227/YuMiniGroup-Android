@@ -20,28 +20,28 @@ public class ArticleRepository {
         return mArticleRemoteDataSource.isStopRequestMore();
     }
 
-    public void setMinId(long minId) {
-        mArticleRemoteDataSource.setMinId(minId);
+    public void setLastKey(String lastKey) {
+        mArticleRemoteDataSource.setLastKey(lastKey);
     }
 
-    public void getArticleList(String cookie, String params, Callback callback) {
-        mArticleRemoteDataSource.getArticleList(cookie, params, callback);
+    public void getArticleList(String cookie, int limit, Callback callback) {
+        mArticleRemoteDataSource.getArticleList(cookie, limit, callback);
     }
 
-    public void getArticleData(String cookie, String articleId, String articleKey, String params, Callback callback) {
-        mArticleRemoteDataSource.getArticleData(cookie, articleId, articleKey, params, callback);
+    public void getArticleData(String articleKey, Callback callback) {
+        mArticleRemoteDataSource.getArticleData(articleKey, callback);
     }
 
-    public void addArticle(String cookie, User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
-        mArticleRemoteDataSource.addArticle(cookie, user, title, content, imageList, youTubeItem, callback);
+    public void addArticle(User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
+        mArticleRemoteDataSource.addArticle(user, title, content, imageList, youTubeItem, callback);
     }
 
-    public void setArticle(String cookie, String articleId, String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
-        mArticleRemoteDataSource.setArticle(cookie, articleId, articleKey, title, content, imageList, youTubeItem, callback);
+    public void setArticle(String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
+        mArticleRemoteDataSource.setArticle(articleKey, title, content, imageList, youTubeItem, callback);
     }
 
-    public void removeArticle(String cookie, String articleId, String articleKey, Callback callback) {
-        mArticleRemoteDataSource.removeArticle(cookie, articleId, articleKey, callback);
+    public void removeArticle(String articleKey, Callback callback) {
+        mArticleRemoteDataSource.removeArticle(articleKey, callback);
     }
 
     public void addArticleImage(String cookie, Bitmap bitmap, Callback callback) {

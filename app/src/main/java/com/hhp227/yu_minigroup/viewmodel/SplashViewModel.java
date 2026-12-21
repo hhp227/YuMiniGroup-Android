@@ -1,25 +1,10 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
-import android.webkit.CookieManager;
-
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.android.volley.NetworkResponse;
-import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyLog;
-import com.android.volley.toolbox.StringRequest;
-import com.hhp227.yu_minigroup.app.AppController;
-import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.data.AuthRepository;
-import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
-import com.hhp227.yu_minigroup.helper.PreferenceManager;
-import com.hhp227.yu_minigroup.volley.util.SSLConnect;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class SplashViewModel extends ViewModel {
     private final AuthRepository mAuthRepository = new AuthRepository();

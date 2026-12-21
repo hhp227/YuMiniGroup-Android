@@ -13,21 +13,20 @@ import com.hhp227.yu_minigroup.data.ArticleRepository;
 import com.hhp227.yu_minigroup.data.ReplyRepository;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.dto.ReplyItem;
+import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
-
-import net.htmlparser.jericho.Element;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 public class ArticleViewModel extends ViewModel {
-    public final Boolean mIsAuthorized;
+    public Boolean mIsAuthorized;
 
     public final Integer mPosition;
 
-    public final String mGroupId, mArticleId, mGroupName, mGroupImage, mGroupKey, mArticleKey;
+    public final String mGroupId, mGroupName, mGroupImage, mGroupKey, mArticleKey;
 
     public final MutableLiveData<String> reply = new MutableLiveData<>("");
 
@@ -50,16 +49,15 @@ public class ArticleViewModel extends ViewModel {
         mGroupId = savedStateHandle.get("grp_id");
         mGroupName = savedStateHandle.get("grp_nm");
         mGroupImage = savedStateHandle.get("grp_img");
-        mArticleId = savedStateHandle.get("artl_num");
         mGroupKey = savedStateHandle.get("grp_key");
         mArticleKey = savedStateHandle.get("artl_key");
         mPosition = savedStateHandle.get("position");
         mIsAuthorized = savedStateHandle.get("auth");
         mArticleRepository = new ArticleRepository(mGroupId, mGroupKey);
-        mReplyRepository = new ReplyRepository(mGroupId, mArticleId, mArticleKey);
+        mReplyRepository = new ReplyRepository(mArticleKey);
 
-        fetchArticleData(mArticleId, false);
-        setArticle(new ArticleItem("", "", "", "", "", Collections.emptyList(), null, "", false, 0));
+        fetchArticleData(false);
+        setArticle(new ArticleItem("", "", "", "", Collections.emptyList(), null, "", false, 0));
     }
 
     public void setLoading(boolean bool) {
@@ -126,17 +124,23 @@ public class ArticleViewModel extends ViewModel {
         return mSavedStateHandle.getLiveData("isbottom");
     }
 
+    public User getUser() {
+        return mPreferenceManager.getUser();
+    }
+
     public void actionSend(String text) {
         if (!text.isEmpty()) {
             setLoading(true);
             reply.postValue("");
-            mReplyRepository.addReply(getCookie(), mPreferenceManager.getUser(), text, new Callback() {
+            mReplyRepository.addReply(mPreferenceManager.getUser(), text, new Callback() {
                 @Override
                 public <T> void onSuccess(T data) {
-                    refreshReply((List<Element>) data);
+                    if (data instanceof Boolean) {
+                        refreshReply();
 
-                    // 전송할때마다 리스트뷰 아래로
-                    setScrollToLastState(true);
+                        // 전송할때마다 리스트뷰 아래로
+                        setScrollToLastState(true);
+                    }
                 }
 
                 @Override
@@ -156,7 +160,7 @@ public class ArticleViewModel extends ViewModel {
     }
 
     public void deleteArticle() {
-        mArticleRepository.removeArticle(getCookie(), mArticleId, mArticleKey, new Callback() {
+        mArticleRepository.removeArticle(mArticleKey, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setLoading(false);
@@ -177,11 +181,11 @@ public class ArticleViewModel extends ViewModel {
         });
     }
 
-    public void deleteReply(String replyId, String replyKey) {
-        mReplyRepository.removeReply(getCookie(), replyId, replyKey, new Callback() {
+    public void deleteReply(String replyKey) {
+        mReplyRepository.removeReply(replyKey, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                refreshReply((List<Element>) data);
+                refreshReply();
             }
 
             @Override
@@ -198,28 +202,23 @@ public class ArticleViewModel extends ViewModel {
     }
 
     public void refresh() {
-        fetchArticleData(mArticleId, true);
+        fetchArticleData(true);
     }
 
-    public void refreshReply(List<Element> commentList) {
-        fetchReplyData(commentList);
+    public void refreshReply() {
+        fetchReplyData();
     }
 
-    private void fetchArticleData(String articleId, boolean isUpdated) {
-        String params = "?CLUB_GRP_ID=" + mGroupId + "&startL=" + mPosition + "&displayL=1";
-
-        mArticleRepository.getArticleData(getCookie(), articleId, mArticleKey, params, new Callback() {
+    private void fetchArticleData(boolean isUpdated) {
+        mArticleRepository.getArticleData(mArticleKey, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                if (data instanceof ArticleItem) {
-                    ArticleItem articleItem = (ArticleItem) data;
+                ArticleItem articleItem = (ArticleItem) data;
 
-                    setLoading(false);
-                    setArticle(articleItem);
-                    if (isUpdated) setArticleUpdated(true);
-                } else {
-                    refreshReply((List<Element>) data);
-                }
+                setLoading(false);
+                setArticle(articleItem);
+                if (isUpdated) setArticleUpdated(true);
+                refreshReply();
             }
 
             @Override
@@ -235,8 +234,8 @@ public class ArticleViewModel extends ViewModel {
         });
     }
 
-    private void fetchReplyData(List<Element> commentList) {
-        mReplyRepository.getReplyList(commentList, new Callback() {
+    private void fetchReplyData() {
+        mReplyRepository.getReplyList(new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setLoading(false);

@@ -111,7 +111,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/image_view"
-                android:text="영남대 LMS소셜네트워크"
+                android:text="영남대 소셜네트워크"
                 android:textSize="15dp"
                 android:textStyle="italic"
                 app:layout_constraintStart_toStartOf="parent"
