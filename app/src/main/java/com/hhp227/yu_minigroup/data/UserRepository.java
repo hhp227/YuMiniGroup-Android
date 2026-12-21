@@ -22,8 +22,16 @@ public class UserRepository {
         mUserRemoteDataSource.setLastKey(lastKey);
     }
 
-    public void getManagedMemberList(String cookie, String groupId, Callback callback) {
-        mUserRemoteDataSource.getManagedMemberList(cookie, groupId, callback);
+    public void getManagedMemberList(String groupKey, Callback callback) {
+        mUserRemoteDataSource.getManagedMemberList(groupKey, callback);
+    }
+
+    public void approveMember(String groupKey, String uid, Callback callback) {
+        mUserRemoteDataSource.approveMember(groupKey, uid, callback);
+    }
+
+    public void rejectMember(String groupKey, String uid, Callback callback) {
+        mUserRemoteDataSource.rejectMember(groupKey, uid, callback);
     }
 
     public void getUserList(int limit, Callback callback) {

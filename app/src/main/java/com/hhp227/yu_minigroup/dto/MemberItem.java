@@ -3,6 +3,9 @@ package com.hhp227.yu_minigroup.dto;
 public class MemberItem {
     public String uid, name, value, stuNum, dept, div, regDate;
 
+    // 가입 신청 후 승인을 기다리는 멤버 (Groups/{key}/members 값이 false)
+    public boolean pending;
+
     public MemberItem(String uid, String name, String value) {
         this.uid = uid;
         this.name = name;

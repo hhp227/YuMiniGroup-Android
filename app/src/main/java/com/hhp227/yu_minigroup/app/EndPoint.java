@@ -1,9 +1,8 @@
 package com.hhp227.yu_minigroup.app;
 
 public interface EndPoint {
-    // 영남대 LMS URL (서버 폐쇄 — 아래 GROUP_MEMBER_LIST, TIMETABLE, SYNC_PROFILE만 남아 있다)
+    // 영남대 LMS URL (서버 폐쇄 — 아래 TIMETABLE, SYNC_PROFILE만 남아 있다)
     String BASE_URL = "http://lms.yu.ac.kr";
-    String GROUP_MEMBER_LIST = BASE_URL + "/ilos/community/share_group_member_list.acl";
     String TIMETABLE = BASE_URL + "/ilos/st/main/pop_academic_timetable_form.acl";
     String SYNC_PROFILE = BASE_URL + "/ilos/mp/myinfo_sync.acl";
 

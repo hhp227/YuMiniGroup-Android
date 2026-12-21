@@ -34,7 +34,7 @@ public class SettingsActivity extends AppCompatActivity {
         String groupImage = getIntent().getStringExtra("grp_img");
         String key = getIntent().getStringExtra("key");
         List<Fragment> fragmentList = Stream.<Fragment>builder()
-                .add(MemberManagementFragment.newInstance(groupId))
+                .add(MemberManagementFragment.newInstance(groupId, key))
                 .add(DefaultSettingFragment.newInstance(groupId, groupImage, key))
                 .build()
                 .collect(Collectors.toList());
