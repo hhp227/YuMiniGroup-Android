@@ -170,7 +170,7 @@ public class UserRemoteDataSource {
     }
 
     /**
-     * 회원관리 화면용 — 이름과 함께 이메일(학과 칸)과 구분(관리자/가입대기/회원)을 채운다.
+     * 회원관리 화면용 — 이름과 함께 학과(없으면 이메일)와 구분(관리자/가입대기/회원)을 채운다.
      * 관리자, 가입대기, 회원 순으로 두고 같은 구분 안에서는 이름순.
      */
     private void fetchManagedMembers(Map<String, Boolean> members, String authorUid, Callback callback) {
@@ -190,7 +190,10 @@ public class UserRemoteDataSource {
                 usersReference.child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                        complete(resolveName(dataSnapshot, uid), dataSnapshot.child("email").getValue(String.class));
+                        String department = dataSnapshot.child("department").getValue(String.class);
+
+                        // 학과는 종합정보시스템에서 받아온 계정에만 있으므로, 없으면 이메일을 대신 보여준다
+                        complete(resolveName(dataSnapshot, uid), department != null ? department : dataSnapshot.child("email").getValue(String.class));
                     }
 
                     @Override
@@ -198,8 +201,8 @@ public class UserRemoteDataSource {
                         complete(uid, null); // 이름을 못 읽어도 멤버 자체는 보여준다
                     }
 
-                    private void complete(String name, String email) {
-                        memberItems[index] = new MemberItem(uid, name, null, null, email, division, null);
+                    private void complete(String name, String dept) {
+                        memberItems[index] = new MemberItem(uid, name, null, null, dept, division, null);
                         memberItems[index].pending = pending;
                         if (remaining.decrementAndGet() == 0) {
                             List<MemberItem> memberItemList = new ArrayList<>(Arrays.asList(memberItems));

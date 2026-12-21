@@ -9,28 +9,23 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
+import com.hhp227.yu_minigroup.data.AuthRepository;
 import com.hhp227.yu_minigroup.dto.User;
+import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.io.ByteArrayOutputStream;
-import java.util.HashMap;
-import java.util.Map;
 
 public class ProfileViewModel extends ViewModel {
     private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
+
+    private final AuthRepository mAuthRepository = new AuthRepository();
 
     private final MutableLiveData<Boolean> mLoading = new MutableLiveData<>(false);
 
@@ -70,43 +65,28 @@ public class ProfileViewModel extends ViewModel {
         return mCookieManager.getCookie(EndPoint.LOGIN);
     }
 
+    // LMS가 폐쇄되어 종합정보시스템에서 이름·학과·학년·이메일을 다시 받아온다 (AuthRepository.syncProfile)
     public void sync() {
-        JsonObjectRequest jsonObjectRequest = new JsonObjectRequest(Request.Method.POST, EndPoint.SYNC_PROFILE, null, new Response.Listener<JSONObject>() {
+        mAuthRepository.syncProfile(new Callback() {
             @Override
-            public void onResponse(JSONObject response) {
-                try {
-                    if (!response.getBoolean("isError")) {
-                        mLoading.postValue(false);
-                        mSuccess.postValue(true);
-                        mUser.postValue(mPreferenceManager.getUser());
-                        mMessage.postValue(response.getString("message"));
-                    } else {
-                        mLoading.postValue(false);
-                        mMessage.postValue("동기화 실패");
-                    }
-                } catch (JSONException e) {
-                    mLoading.postValue(false);
-                    mMessage.postValue(e.getMessage());
-                }
-            }
-        }, new Response.ErrorListener() {
-            @Override
-            public void onErrorResponse(VolleyError error) {
+            public <T> void onSuccess(T data) {
                 mLoading.postValue(false);
-                mMessage.postValue(error.getMessage());
+                mSuccess.postValue(true);
+                mUser.postValue((User) data);
+                mMessage.postValue("동기화되었습니다.");
             }
-        }) {
+
             @Override
-            public Map<String, String> getHeaders() {
-                HashMap<String, String> headers = new HashMap<>();
-
-                headers.put("Cookie", getCookie());
-                return headers;
+            public void onFailure(Throwable throwable) {
+                mLoading.postValue(false);
+                mMessage.postValue(throwable.getMessage() != null ? throwable.getMessage() : "동기화하지 못했습니다.");
             }
-        };
 
-        mLoading.postValue(true);
-        AppController.getInstance().addToRequestQueue(jsonObjectRequest);
+            @Override
+            public void onLoading() {
+                mLoading.postValue(true);
+            }
+        });
     }
 
     /**

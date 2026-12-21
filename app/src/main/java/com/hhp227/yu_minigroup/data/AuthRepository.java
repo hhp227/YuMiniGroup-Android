@@ -1,5 +1,6 @@
 package com.hhp227.yu_minigroup.data;
 
+import android.util.Log;
 import android.webkit.CookieManager;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
@@ -18,6 +19,9 @@ public class AuthRepository {
     private static final String TEST_USER_ID = "22000000";
 
     private static final String TEST_USER_PASSWORD = "TestUser";
+
+    // 예전 finishLogin이 학번 자리에 넣던 고정값 — 이 값이 남은 기기는 사용자 정보를 다시 받아온다
+    private static final String LEGACY_PLACEHOLDER_NUMBER = "2022000000";
 
     private final AuthRemoteDataSource mAuthRemoteDataSource;
 
@@ -76,8 +80,13 @@ public class AuthRepository {
                 @Override
                 public <T> void onSuccess(T data) {
                     User user = mAuthLocalDataSource.getUser();
+                    String savedId = mAuthLocalDataSource.getSavedId();
+                    String savedPassword = mAuthLocalDataSource.getSavedPassword();
 
-                    if (user != null) {
+                    if (user != null && LEGACY_PLACEHOLDER_NUMBER.equals(user.getNumber()) && savedId != null && savedPassword != null) {
+                        // 예전 버전이 자리표시 정보(이름=학번)로 저장한 기기 — 한 번만 Users/종합정보시스템에서 다시 채운다
+                        finishLogin(firebaseUser, savedId, savedPassword, callback);
+                    } else if (user != null) {
                         mCookieManager.setCookie(EndPoint.LOGIN, firebaseUser.getUid());
                         callback.onSuccess(user);
                     } else {
@@ -234,20 +243,141 @@ public class AuthRepository {
         });
     }
 
-    private void finishLogin(FirebaseUser firebaseUser, String id, String password, Callback callback) {
-        String email = id + EMAIL_DOMAIN;
+    /**
+     * 로그인 마무리. Users/{uid}에 종합정보시스템에서 받은 정보(number)가 있으면 그대로 쓰고,
+     * 없으면(처음 가입했거나 예전에 가입한 계정) 한 번만 받아와 저장하고 증명사진을 프로필 이미지로 올린다.
+     * 예전처럼 로그인할 때마다 이름을 학번으로 덮어쓰지 않는다.
+     */
+    private void finishLogin(final FirebaseUser firebaseUser, final String id, final String password, final Callback callback) {
+        mAuthRemoteDataSource.getUserProfile(firebaseUser.getUid(), new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                User savedProfile = (User) data;
+
+                if (savedProfile != null && savedProfile.getNumber() != null) {
+                    completeLogin(firebaseUser, id, password, savedProfile, callback);
+                } else if (id.equals(TEST_USER_ID)) {
+                    saveBasicProfileIfMissing(firebaseUser, id, savedProfile);
+                    completeLogin(firebaseUser, id, password, savedProfile, callback);
+                } else {
+                    fetchPortalProfile(firebaseUser, id, password, savedProfile, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                // Users를 못 읽으면(일시 장애) 저장된 정보를 건드리지 않고 기본값으로 들어간다
+                completeLogin(firebaseUser, id, password, null, callback);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    private void fetchPortalProfile(final FirebaseUser firebaseUser, final String id, final String password, final User savedProfile, final Callback callback) {
+        mAuthRemoteDataSource.fetchYUPortalProfile(id, password, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                final AuthRemoteDataSource.PortalProfile portalProfile = (AuthRemoteDataSource.PortalProfile) data;
+
+                savePortalProfile(firebaseUser, id, portalProfile, new Runnable() {
+                    @Override
+                    public void run() {
+                        completeLogin(firebaseUser, id, password, portalProfile.user, callback);
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                // 종합정보시스템 장애가 로그인을 막지 않도록 기본값으로 들어가고, number가 비어 있으니 다음 로그인 때 다시 받아온다
+                Log.e("AuthRepository", "종합정보시스템 정보 가져오기 실패", throwable);
+                saveBasicProfileIfMissing(firebaseUser, id, savedProfile);
+                completeLogin(firebaseUser, id, password, savedProfile, callback);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    /**
+     * 프로필 동기화 — 종합정보시스템에서 이름·학과·학년·이메일을 다시 받아와 Users/{uid}와 기기의 사용자 정보를 갱신한다.
+     * 로그인 때와 달리 실패를 그대로 알린다. 프로필 사진은 직접 바꾼 사진일 수 있어 없을 때만 증명사진으로 채운다.
+     */
+    public void syncProfile(final Callback callback) {
+        final FirebaseUser firebaseUser = mAuthRemoteDataSource.getCurrentUser();
+        final String savedId = mAuthLocalDataSource.getSavedId();
+        final String savedPassword = mAuthLocalDataSource.getSavedPassword();
+
+        if (firebaseUser == null || savedId == null || savedPassword == null) {
+            callback.onFailure(new Exception("로그인 정보가 없습니다. 다시 로그인해주세요."));
+        } else if (savedId.equals(TEST_USER_ID)) {
+            callback.onFailure(new Exception("테스트 계정은 종합정보시스템과 동기화할 수 없습니다."));
+        } else {
+            mAuthRemoteDataSource.fetchYUPortalProfile(savedId, savedPassword, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    final AuthRemoteDataSource.PortalProfile portalProfile = (AuthRemoteDataSource.PortalProfile) data;
+
+                    savePortalProfile(firebaseUser, savedId, portalProfile, new Runnable() {
+                        @Override
+                        public void run() {
+                            completeLogin(firebaseUser, savedId, savedPassword, portalProfile.user, callback);
+                        }
+                    });
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    callback.onFailure(throwable);
+                }
+
+                @Override
+                public void onLoading() {
+                    callback.onLoading();
+                }
+            });
+        }
+    }
+
+    // 받아온 정보를 Users/{uid}에 저장하고, 프로필 사진이 없으면 증명사진을 올린 뒤 onComplete를 부른다
+    private void savePortalProfile(FirebaseUser firebaseUser, String id, AuthRemoteDataSource.PortalProfile portalProfile, Runnable onComplete) {
+        if (portalProfile.user.getEmail() == null) {
+            portalProfile.user.setEmail(id + EMAIL_DOMAIN);
+        }
+        mAuthRemoteDataSource.saveUserProfile(firebaseUser.getUid(), portalProfile.user);
+        mAuthRemoteDataSource.uploadProfileImageIfAbsent(firebaseUser.getUid(), portalProfile.photo, onComplete);
+    }
+
+    // 멤버 목록이 uid로 이름을 찾을 수 있도록, 이름이 없을 때만 학번과 학교 메일로 채운다
+    private void saveBasicProfileIfMissing(FirebaseUser firebaseUser, String id, User savedProfile) {
+        if (savedProfile == null || savedProfile.getName() == null) {
+            User basicProfile = new User();
+
+            basicProfile.setName(id);
+            basicProfile.setEmail(id + EMAIL_DOMAIN);
+            mAuthRemoteDataSource.saveUserProfile(firebaseUser.getUid(), basicProfile);
+        }
+    }
+
+    private void completeLogin(FirebaseUser firebaseUser, String id, String password, User profile, Callback callback) {
         User user = new User();
 
         user.setUid(firebaseUser.getUid());
         user.setUserId(id);
         user.setPassword("");
-        user.setName(id);
-        user.setNumber("2022000000");
+        user.setName(profile != null && profile.getName() != null ? profile.getName() : id);
+        user.setNumber(profile != null && profile.getNumber() != null ? profile.getNumber() : id);
+        user.setDepartment(profile != null ? profile.getDepartment() : null);
+        user.setGrade(profile != null ? profile.getGrade() : null);
         user.setPhoneNumber("010-0000-0000");
-        user.setEmail(email);
+        user.setEmail(profile != null && profile.getEmail() != null ? profile.getEmail() : id + EMAIL_DOMAIN);
         mAuthLocalDataSource.putCredentials(id, password);
         mAuthLocalDataSource.storeUser(user);
-        mAuthRemoteDataSource.saveUserToFirebase(firebaseUser.getUid(), id, email);
         mCookieManager.setCookie(EndPoint.LOGIN, firebaseUser.getUid());
         callback.onSuccess(user);
     }
