@@ -24,8 +24,8 @@ public class GroupRepository {
         mGroupRemoteDataSource.getJoinedGroupList(user, callback);
     }
 
-    public void getNotJoinedGroupList(int offset, int limit, Callback callback) {
-        mGroupRemoteDataSource.getNotJoinedGroupList(offset, limit, callback);
+    public void getNotJoinedGroupList(User user, int offset, int limit, Callback callback) {
+        mGroupRemoteDataSource.getNotJoinedGroupList(user, offset, limit, callback);
     }
 
     public void getJoinRequestGroupList(User user, int offset, int limit, Callback callback) {

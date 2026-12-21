@@ -144,7 +144,8 @@ public class TabHostLayoutFragment extends Fragment {
         });
 
         // 경북대 소모임에는 없음
-        if (!mGroupImage.contains("share_nophoto")) {
+        // Firebase로 만든 그룹은 커버가 없으면 이미지가 null이므로 기본 헤더를 그대로 쓴다
+        if (mGroupImage != null && !mGroupImage.contains("share_nophoto")) {
             Glide.with(this)
                     .load(mGroupImage)
                     .apply(RequestOptions.errorOf(R.drawable.header))

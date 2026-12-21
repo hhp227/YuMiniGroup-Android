@@ -44,6 +44,9 @@ public class GroupRemoteDataSource {
 
     public void setLastKey(String lastKey) {
         this.mLastKey = lastKey;
+        if (lastKey == null) {
+            mStopRequestMore = false; // 처음부터 다시 읽으면(새로고침) 끝 표시도 풀어야 다음 페이지를 이어 읽는다
+        }
     }
 
     public void getJoinedGroupList(User user, Callback callback) {
@@ -51,39 +54,47 @@ public class GroupRemoteDataSource {
         Query query = databaseReference.child(user.getUid()).orderByValue().equalTo(true);
 
         callback.onLoading();
-        fetchDataTaskFromFirebase(query, false, new ArrayList<>(), callback);
+        fetchDataTaskFromFirebase(query, user.getUid(), false, new ArrayList<>(), callback);
     }
 
-    public void getNotJoinedGroupList(int offset, int limit, Callback callback) {
+    /**
+     * 이미 가입한 그룹(members 값이 true)은 그룹찾기에 보일 필요가 없으므로 뺀다. 가입 신청중(false)인 그룹은 신청을 취소할 수 있도록 남긴다.
+     * 빈 페이지는 목록 끝으로 처리되므로(FindGroupViewModel), 한 페이지가 모두 빠지면 보여줄 그룹이 나오거나 끝에 닿을 때까지 다음 페이지를 이어서 읽는다.
+     */
+    public void getNotJoinedGroupList(User user, int offset, int limit, Callback callback) {
+        callback.onLoading();
+        fetchNotJoinedGroupPage(user.getUid(), limit, callback);
+    }
+
+    private void fetchNotJoinedGroupPage(String uid, int limit, Callback callback) {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Groups");
         Query query = databaseReference.orderByKey().limitToFirst(limit);
 
         if (mLastKey != null) {
             query = query.startAfter(mLastKey);
         }
-        callback.onLoading();
         query.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                String newLastKey = null;
                 List<Map.Entry<String, GroupItem>> groupItemList = new ArrayList<>();
 
                 for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
                     String key = snapshot.getKey();
                     GroupItem value = snapshot.getValue(GroupItem.class);
 
-                    if (groupItemList.size() == dataSnapshot.getChildrenCount() - 1) {
-                        newLastKey = key; // 마지막 키 저장
-                    }
-                    if (value != null) {
+                    mLastKey = key; // 다음 페이지는 이 페이지의 마지막 키 뒤부터 읽는다
+                    if (value != null && (value.getMembers() == null || !Boolean.TRUE.equals(value.getMembers().get(uid)))) {
                         groupItemList.add(new AbstractMap.SimpleEntry<>(key, value));
                     }
                 }
-                if (newLastKey == null) {
+                if (dataSnapshot.getChildrenCount() < limit) {
                     mStopRequestMore = true;
                 }
-                mLastKey = newLastKey; // 다음 페이지 요청을 위해 키 업데이트
-                callback.onSuccess(groupItemList);
+                if (groupItemList.isEmpty() && !mStopRequestMore) {
+                    fetchNotJoinedGroupPage(uid, limit, callback);
+                } else {
+                    callback.onSuccess(groupItemList);
+                }
             }
 
             @Override
@@ -97,7 +108,7 @@ public class GroupRemoteDataSource {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
         Query query = databaseReference.child(user.getUid()).orderByValue().equalTo(false);
 
-        fetchDataTaskFromFirebase(query, false, new ArrayList<>(), callback);
+        fetchDataTaskFromFirebase(query, user.getUid(), false, new ArrayList<>(), callback);
     }
 
     /**
@@ -310,7 +321,10 @@ public class GroupRemoteDataSource {
         callback.onSuccess(true);
     }
 
-    private void fetchDataTaskFromFirebase(Query query, final boolean isRecursion, List<Map.Entry<String, Object>> groupItemList, Callback callback) {
+    /**
+     * admin은 사용자마다 다른 값이라 Groups에 저장하지 않으므로(GroupItem 참고), 읽을 때 그룹을 만든 사람(authorUid)인지로 채운다.
+     */
+    private void fetchDataTaskFromFirebase(Query query, final String uid, final boolean isRecursion, List<Map.Entry<String, Object>> groupItemList, Callback callback) {
         query.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
@@ -320,6 +334,7 @@ public class GroupRemoteDataSource {
                         GroupItem value = dataSnapshot.getValue(GroupItem.class);
 
                         if (value != null) {
+                            value.setAdmin(uid != null && uid.equals(value.getAuthorUid()));
                             groupItemList.add(new AbstractMap.SimpleEntry<>(key, value));
                         }
                     } catch (Exception e) {
@@ -334,7 +349,7 @@ public class GroupRemoteDataSource {
                             String key = snapshot.getKey();
 
                             if (key != null) {
-                                fetchDataTaskFromFirebase(databaseReference.child(key), true, groupItemList, callback);
+                                fetchDataTaskFromFirebase(databaseReference.child(key), uid, true, groupItemList, callback);
                             }
                         }
                     } else {
