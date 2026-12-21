@@ -104,7 +104,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             mBinding.setTimeStamp(getTimeStamp(messageItem.getTimestamp()));
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.executePendingBindings();
         }
     }
@@ -122,7 +122,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             mBinding.setTimeStamp(getTimeStamp(messageItem.getTimestamp()));
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.executePendingBindings();
         }
     }

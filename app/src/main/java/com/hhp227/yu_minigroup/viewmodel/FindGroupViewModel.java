@@ -31,7 +31,7 @@ public class FindGroupViewModel extends ListViewModel<Map.Entry<String, GroupIte
     }
 
     public void fetchGroupList(int offset) {
-        mGroupRepository.getNotJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), offset, LIMIT, new Callback() {
+        mGroupRepository.getNotJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN), offset, LIMIT, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, GroupItem>> groupItemList = (List<Map.Entry<String, GroupItem>>) data;

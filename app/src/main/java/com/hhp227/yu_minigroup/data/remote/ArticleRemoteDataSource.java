@@ -117,7 +117,7 @@ public class ArticleRemoteDataSource {
             }
         }, error -> {
             callback.onFailure(error);
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
         }) {
             @Override
             public Map<String, String> getHeaders() {
@@ -194,7 +194,7 @@ public class ArticleRemoteDataSource {
                 e.printStackTrace();
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -229,7 +229,7 @@ public class ArticleRemoteDataSource {
                 callback.onFailure(e);
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -298,7 +298,7 @@ public class ArticleRemoteDataSource {
 
             callback.onSuccess(imageSrc);
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -337,7 +337,7 @@ public class ArticleRemoteDataSource {
 
             insertArticleToFirebase(artlNum, user, title, content, imageList, youTubeItem, callback);
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override

@@ -1,9 +1,12 @@
 package com.hhp227.yu_minigroup.app;
 
 public interface EndPoint {
-    String YU_PORTAL_LOGIN_URL = "https://portal.yu.ac.kr/sso/login_process.jsp";
+    // 영남대 LMS URL (서버 폐쇄 — 남은 LMS 엔드포인트는 순차적으로 걷어낸다)
     String BASE_URL = "http://lms.yu.ac.kr";
-    String LOGIN_LMS = BASE_URL + "/ilos/lo/login_sso.acl";
+
+    // 영남대 통합로그인(SSO) — 재학생 검증 용도로만 사용하며, 쿠키 저장 키(uid)로도 쓴다
+    String LOGIN = "https://login.yu.ac.kr/sso/login_process.jsp";
+    String LOGIN_REFERER = "https://login.yu.ac.kr/sso/login.jsp";
     String GROUP_LIST = BASE_URL + "/ilos/m/community/share_group_list.acl";
     String CREATE_GROUP = BASE_URL + "/ilos/community/share_group_insert.acl";
     String REGISTER_GROUP = BASE_URL + "/ilos/community/share_group_register.acl";

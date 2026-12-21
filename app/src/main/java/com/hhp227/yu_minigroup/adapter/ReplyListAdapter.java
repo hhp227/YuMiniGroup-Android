@@ -74,7 +74,7 @@ public class ReplyListAdapter extends BaseAdapter {
         }
 
         public void bind(ReplyItem replyItem) {
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.setReplyItem(replyItem);
             mBinding.executePendingBindings();
         }

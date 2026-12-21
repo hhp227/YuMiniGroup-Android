@@ -180,7 +180,7 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionCreate(final String title, final String content) {
-        articleRepository.addArticle(mCookieManager.getCookie(EndPoint.LOGIN_LMS), mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.addArticle(mCookieManager.getCookie(EndPoint.LOGIN), mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setProgress(-1);
@@ -202,7 +202,7 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionUpdate(final String title, final String content) {
-        articleRepository.setArticle(mCookieManager.getCookie(EndPoint.LOGIN_LMS), mArtlNum, mArtlKey, title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.setArticle(mCookieManager.getCookie(EndPoint.LOGIN), mArtlNum, mArtlKey, title, content, mImageList, getYouTubeItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 if (data != null) {
@@ -228,7 +228,7 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void uploadImage(final Spannable title, final Spannable content, final List<Object> contentList, final int position, final Bitmap bitmap) {
-        articleRepository.addArticleImage(mCookieManager.getCookie(EndPoint.LOGIN_LMS), bitmap, new Callback() {
+        articleRepository.addArticleImage(mCookieManager.getCookie(EndPoint.LOGIN), bitmap, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 uploadProcess(title, content, contentList, position, (String) data, false);

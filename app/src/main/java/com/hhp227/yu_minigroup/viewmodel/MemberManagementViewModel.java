@@ -53,7 +53,7 @@ public class MemberManagementViewModel extends ViewModel {
 
     private void fetchMemberList() {
         if (mGroupId != null) {
-            mUserRepository.getManagedMemberList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), mGroupId, new Callback() {
+            mUserRepository.getManagedMemberList(mCookieManager.getCookie(EndPoint.LOGIN), mGroupId, new Callback() {
                 @Override
                 public <T> void onSuccess(T data) {
                     mLoading.postValue(false);

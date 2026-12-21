@@ -34,7 +34,7 @@ public class RequestViewModel extends ListViewModel<Map.Entry<String, GroupItem>
     }
 
     public void fetchGroupList(int offset) {
-        mGroupRepository.getJoinRequestGroupList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), mPreferenceManager.getUser(), offset, LIMIT, new Callback() {
+        mGroupRepository.getJoinRequestGroupList(mCookieManager.getCookie(EndPoint.LOGIN), mPreferenceManager.getUser(), offset, LIMIT, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, GroupItem>> groupItemList = (List<Map.Entry<String, GroupItem>>) data;

@@ -80,7 +80,7 @@ public class ReplyRemoteDataSource {
                 e.printStackTrace();
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -114,7 +114,7 @@ public class ReplyRemoteDataSource {
                 callback.onFailure(e);
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -157,7 +157,7 @@ public class ReplyRemoteDataSource {
                 e.printStackTrace();
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override

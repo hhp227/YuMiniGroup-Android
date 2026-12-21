@@ -62,7 +62,7 @@ public class GroupMainViewModel extends ViewModel {
     }
 
     private void fetchDataTask() {
-        mGroupRepository.getJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), getUser(), new Callback() {
+        mGroupRepository.getJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN), getUser(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, Object>> groupItemList = (List<Map.Entry<String, Object>>) data;
@@ -88,7 +88,7 @@ public class GroupMainViewModel extends ViewModel {
     }
 
     private void fetchPopularGroupList() {
-        mGroupRepository.getPopularGroupList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), new Callback() {
+        mGroupRepository.getPopularGroupList(mCookieManager.getCookie(EndPoint.LOGIN), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 mLoading.postValue(false);

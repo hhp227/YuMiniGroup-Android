@@ -62,7 +62,7 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public String getCookie() {
-        return mCookieManager.getCookie(EndPoint.LOGIN_LMS);
+        return mCookieManager.getCookie(EndPoint.LOGIN);
     }
 
     public void sync() {

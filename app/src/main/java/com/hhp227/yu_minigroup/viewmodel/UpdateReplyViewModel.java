@@ -75,7 +75,7 @@ public class UpdateReplyViewModel extends ViewModel {
 
     public void actionSend(String text) {
         if (!TextUtils.isEmpty(text)) {
-            mReplyRepository.setReply(mCookieManager.getCookie(EndPoint.LOGIN_LMS), mReplyId, mReplyKey, text, new Callback() {
+            mReplyRepository.setReply(mCookieManager.getCookie(EndPoint.LOGIN), mReplyId, mReplyKey, text, new Callback() {
                 @Override
                 public <T> void onSuccess(T data) {
                     setLoading(false);

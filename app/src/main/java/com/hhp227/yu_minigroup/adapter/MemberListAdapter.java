@@ -63,7 +63,7 @@ public class MemberListAdapter extends BaseAdapter {
 
         public void bind(MemberItem memberItem) {
             mBinding.setMemberItem(memberItem);
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.executePendingBindings();
         }
     }

@@ -89,7 +89,7 @@ public class GroupRemoteDataSource {
                 initFirebaseData(user.getUid(), groupItemList, true, callback);
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -239,7 +239,7 @@ public class GroupRemoteDataSource {
             }
             initFirebaseData(user.getUid(), groupItemList, false, callback);
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override
@@ -503,7 +503,7 @@ public class GroupRemoteDataSource {
                 callback.onFailure(e);
             }
         }, error -> {
-            VolleyLog.e(error.getMessage());
+            VolleyLog.e("%s", error.getMessage());
             callback.onFailure(error);
         }) {
             @Override

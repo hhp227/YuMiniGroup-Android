@@ -126,7 +126,7 @@ public class Tab3ViewModel extends ViewModel {
                 setLoading(false);
             }
         }, error -> {
-            VolleyLog.e(TAG, error.getMessage());
+            VolleyLog.e("%s: %s", TAG, error.getMessage());
             setLoading(false);
             setMessage(error.getMessage());
         }));

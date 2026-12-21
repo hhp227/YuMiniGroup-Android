@@ -91,7 +91,7 @@ public class MemberGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
         public void bind(MemberItem memberItem) {
             mBinding.setMemberItem(memberItem);
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.executePendingBindings();
         }
     }

@@ -103,7 +103,7 @@ public class GroupInfoViewModel extends ViewModel {
             public Map<String, String> getHeaders() {
                 Map<String, String> headers = new HashMap<>();
 
-                headers.put("Cookie", mCookieManager.getCookie(EndPoint.LOGIN_LMS));
+                headers.put("Cookie", mCookieManager.getCookie(EndPoint.LOGIN));
                 return headers;
             }
 

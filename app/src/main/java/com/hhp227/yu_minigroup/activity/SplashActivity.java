@@ -7,14 +7,13 @@ import android.os.Handler;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.DataBindingUtil;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.hhp227.yu_minigroup.R;
-import com.hhp227.yu_minigroup.databinding.ActivitySplashBinding;
 import com.hhp227.yu_minigroup.viewmodel.SplashViewModel;
 
 public class SplashActivity extends AppCompatActivity {
@@ -34,7 +33,7 @@ public class SplashActivity extends AppCompatActivity {
         window.setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         window.setStatusBarColor(Color.TRANSPARENT);
-        handler.postDelayed(() -> mViewModel.loginLMS(null, null), SPLASH_TIME_OUT);
+        handler.postDelayed(() -> mViewModel.connection(), SPLASH_TIME_OUT);
         observeViewModelData();
     }
 
@@ -46,9 +45,10 @@ public class SplashActivity extends AppCompatActivity {
                 overridePendingTransition(R.anim.splash_in, R.anim.splash_out);
             }
         });
-        mViewModel.getMessage().observe(this, message -> {
-            if (message != null && !message.isEmpty()) {
-                Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
+        mViewModel.isPreferenceClear().observe(this, (Observer<Boolean>) isPreferenceClear -> {
+            if (isPreferenceClear) {
+                mViewModel.clearUser();
+                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
                 finish();
             }
         });

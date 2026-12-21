@@ -128,7 +128,7 @@ public class Tab2ViewModel extends ViewModel {
             }
         }, error -> {
             if (error.getMessage() != null) {
-                VolleyLog.e(error.getMessage());
+                VolleyLog.e("%s", error.getMessage());
                 mLoading.postValue(false);
                 mMessage.postValue(error.getMessage());
             }

@@ -111,7 +111,7 @@ public class Tab1ViewModel extends ViewModel {
     public void fetchArticleList(int offset) {
         String params = "?CLUB_GRP_ID=" + mGroupId + "&startL=" + offset + "&displayL=" + LIMIT;
 
-        articleRepository.getArticleList(mCookieManager.getCookie(EndPoint.LOGIN_LMS), params, new Callback() {
+        articleRepository.getArticleList(mCookieManager.getCookie(EndPoint.LOGIN), params, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, ArticleItem>> articleItemList = (List<Map.Entry<String, ArticleItem>>) data;

@@ -99,14 +99,14 @@ public class SemesterTimeTableFragment extends Fragment {
             });
             hideProgressBar();
         }, error -> {
-            VolleyLog.e(TimetableFragment.TAG, error.getMessage());
+            VolleyLog.e("%s: %s", TimetableFragment.TAG, error.getMessage());
             hideProgressBar();
         }) {
             @Override
             public Map<String, String> getHeaders() {
                 Map<String, String> headers = new HashMap<>();
 
-                headers.put("Cookie", AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+                headers.put("Cookie", AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
                 return headers;
             }
         });

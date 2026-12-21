@@ -47,8 +47,6 @@ public class LoginActivity extends AppCompatActivity {
             if (user != null) {
                 Intent intent = new Intent(LoginActivity.this, MainActivity.class);
 
-                mViewModel.storeUser(user);
-
                 // 화면이동
                 startActivity(intent);
                 finish();
@@ -56,7 +54,7 @@ public class LoginActivity extends AppCompatActivity {
         });
         mViewModel.getMessage().observe(this, message -> {
             if (message != null && !TextUtils.isEmpty(message)) {
-                Snackbar.make(getCurrentFocus(), message, Snackbar.LENGTH_LONG).setAction("Action", null).show();
+                Snackbar.make(mBinding.getRoot(), message, Snackbar.LENGTH_LONG).setAction("Action", null).show();
             }
         });
         mViewModel.getEmailError().observe(this, emailError -> mBinding.etId.setError(emailError));

@@ -102,7 +102,7 @@ public class ArticleListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
         private void bind(ArticleItem articleItem) {
             mBinding.setArticleItem(articleItem);
-            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN_LMS));
+            mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
             mBinding.executePendingBindings();
         }
     }
