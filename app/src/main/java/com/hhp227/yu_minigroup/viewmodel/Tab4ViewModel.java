@@ -69,7 +69,7 @@ public class Tab4ViewModel extends ViewModel {
     }
 
     public void deleteGroup() {
-        mGroupRepository.removeGroup(getCookie(), getUser(), mIsAdmin, mGroupId, mKey, new Callback() {
+        mGroupRepository.removeGroup(getUser(), mIsAdmin, mKey, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setLoading(false);

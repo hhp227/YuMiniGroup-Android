@@ -7,7 +7,6 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.hhp227.yu_minigroup.app.AppController;
-import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.data.GroupRepository;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.helper.Callback;
@@ -31,7 +30,7 @@ public class FindGroupViewModel extends ListViewModel<Map.Entry<String, GroupIte
     }
 
     public void fetchGroupList(int offset) {
-        mGroupRepository.getNotJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN), offset, LIMIT, new Callback() {
+        mGroupRepository.getNotJoinedGroupList(offset, LIMIT, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, GroupItem>> groupItemList = (List<Map.Entry<String, GroupItem>>) data;
@@ -64,7 +63,7 @@ public class FindGroupViewModel extends ListViewModel<Map.Entry<String, GroupIte
     }
 
     public void refresh() {
-        mGroupRepository.setMinId(0);
+        mGroupRepository.setLastKey(null);
         Executors.newSingleThreadExecutor().execute(() -> {
             setOffset(1);
             setItemList(Collections.emptyList());

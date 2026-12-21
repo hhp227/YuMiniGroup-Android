@@ -1,7 +1,5 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
-import android.webkit.CookieManager;
-
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -26,8 +24,6 @@ public class GroupMainViewModel extends ViewModel {
     private final MutableLiveData<List<GroupItem>> mPopularGroupItemList = new MutableLiveData<>(Collections.emptyList());
 
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
-
-    private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
@@ -62,7 +58,7 @@ public class GroupMainViewModel extends ViewModel {
     }
 
     private void fetchDataTask() {
-        mGroupRepository.getJoinedGroupList(mCookieManager.getCookie(EndPoint.LOGIN), getUser(), new Callback() {
+        mGroupRepository.getJoinedGroupList(getUser(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, Object>> groupItemList = (List<Map.Entry<String, Object>>) data;
@@ -88,7 +84,7 @@ public class GroupMainViewModel extends ViewModel {
     }
 
     private void fetchPopularGroupList() {
-        mGroupRepository.getPopularGroupList(mCookieManager.getCookie(EndPoint.LOGIN), new Callback() {
+        mGroupRepository.getPopularGroupList(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 mLoading.postValue(false);
