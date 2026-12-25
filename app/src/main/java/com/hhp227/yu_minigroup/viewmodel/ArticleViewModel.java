@@ -238,8 +238,17 @@ public class ArticleViewModel extends ViewModel {
         mReplyRepository.getReplyList(new Callback() {
             @Override
             public <T> void onSuccess(T data) {
+                List<Map.Entry<String, ReplyItem>> replyItemList = (List<Map.Entry<String, ReplyItem>>) data;
+                ArticleItem articleItem = getArticle().getValue();
+
                 setLoading(false);
-                mReplyItemList.postValue((List<Map.Entry<String, ReplyItem>>) data);
+                mReplyItemList.postValue(replyItemList);
+                // 댓글을 달거나 지운 뒤 목록으로 돌아가면 댓글 수가 맞도록 결과(cmmt_cnt)에 담는다.
+                // setArticle로 다시 넣으면 본문이 다시 그려지므로 같은 객체의 값만 바꾼다.
+                if (articleItem != null) {
+                    articleItem.setReplyCount(String.valueOf(replyItemList.size()));
+                    setArticleUpdated(true);
+                }
             }
 
             @Override

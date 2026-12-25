@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ArticleRemoteDataSource {
     private final String mGroupId, mGroupKey;
@@ -78,7 +79,7 @@ public class ArticleRemoteDataSource {
                     mStopRequestMore = true;
                 }
                 mLastKey = newLastKey; // 다음 페이지 요청을 위해 키 업데이트
-                callback.onSuccess(articleItemList);
+                fetchReplyCounts(articleItemList, callback);
             }
 
             @Override
@@ -87,6 +88,41 @@ public class ArticleRemoteDataSource {
                 Log.e("파이어베이스", databaseError.getMessage());
             }
         });
+    }
+
+    /**
+     * 댓글 수는 Articles에 저장되지 않으므로(LMS가 내려주던 값) Replys/{articleKey}의 자식 수로 센다.
+     * 모든 글의 조회가 끝난 뒤 한 번만 콜백하고, 조회에 실패한 글은 replyCount를 비워 "댓글"로만 보이게 한다.
+     */
+    private void fetchReplyCounts(List<Map.Entry<String, ArticleItem>> articleItemList, Callback callback) {
+        if (articleItemList.isEmpty()) {
+            callback.onSuccess(articleItemList);
+            return;
+        }
+        DatabaseReference replysReference = FirebaseDatabase.getInstance().getReference("Replys");
+        AtomicInteger remaining = new AtomicInteger(articleItemList.size());
+
+        for (Map.Entry<String, ArticleItem> entry : articleItemList) {
+            replysReference.child(entry.getKey()).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    entry.getValue().setReplyCount(String.valueOf(dataSnapshot.getChildrenCount()));
+                    complete();
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    Log.e("파이어베이스", databaseError.getMessage());
+                    complete();
+                }
+
+                private void complete() {
+                    if (remaining.decrementAndGet() == 0) {
+                        callback.onSuccess(articleItemList);
+                    }
+                }
+            });
+        }
     }
 
     public void getArticleData(String articleKey, Callback callback) {
