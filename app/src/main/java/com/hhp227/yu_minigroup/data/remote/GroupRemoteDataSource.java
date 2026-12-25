@@ -10,6 +10,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
@@ -275,6 +276,7 @@ public class GroupRemoteDataSource {
                             }
                             articlesReference.child(key).removeValue();
                             groupsReference.child(key).removeValue();
+                            FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(key).removeValue();
 
                             // 글과 그룹이 사라졌으니 참조를 잃은 이미지도 함께 정리한다.
                             StorageCleaner.delete(articleImageList);
@@ -317,6 +319,7 @@ public class GroupRemoteDataSource {
                 }
             });
             userGroupListReference.child(user.getUid()).child(key).removeValue();
+            FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(key).child(user.getUid()).removeValue();
         }
         callback.onSuccess(true);
     }
@@ -386,6 +389,7 @@ public class GroupRemoteDataSource {
         groupItem.setMemberCount(members.size());
         childUpdates.put("Groups/" + key, groupItem);
         childUpdates.put("UserGroupList/" + user.getUid() + "/" + key, true);
+        childUpdates.put(UserRemoteDataSource.JOIN_TIMES + "/" + key + "/" + user.getUid(), ServerValue.TIMESTAMP);
         databaseReference.updateChildren(childUpdates);
         callback.onSuccess(new AbstractMap.SimpleEntry<>(key, groupItem));
     }

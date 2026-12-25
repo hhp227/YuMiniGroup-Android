@@ -19,4 +19,10 @@ public class DateUtil {
     public static String getDateString(long timeStamp) {
         return dateFormat.format(timeStamp);
     }
+
+    // 회원관리 표의 좁은 칸에 맞춘 짧은 형식 (예: 2026.12.25 15:04)
+    @SuppressLint("SimpleDateFormat")
+    public static String getShortDateTimeString(long timeStamp) {
+        return new SimpleDateFormat("yyyy.MM.dd HH:mm").format(timeStamp);
+    }
 }

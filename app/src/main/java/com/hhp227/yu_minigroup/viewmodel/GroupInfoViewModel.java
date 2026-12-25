@@ -12,8 +12,10 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 import com.hhp227.yu_minigroup.app.AppController;
+import com.hhp227.yu_minigroup.data.remote.UserRemoteDataSource;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
@@ -112,6 +114,8 @@ public class GroupInfoViewModel extends ViewModel {
         });
         childUpdates.put("/" + mPreferenceManager.getUser().getUid() + "/" + mKey, mJoinType.equals("0"));
         userGroupListReference.updateChildren(childUpdates);
+        // 자동가입이면 가입 시각, 승인제면 신청 시각 (승인할 때 다시 갱신된다)
+        joinTimeReference().setValue(ServerValue.TIMESTAMP);
     }
 
     private void deleteUserInGroupFromFirebase() {
@@ -146,5 +150,10 @@ public class GroupInfoViewModel extends ViewModel {
             }
         });
         userGroupListReference.child(mPreferenceManager.getUser().getUid()).child(mKey).removeValue();
+        joinTimeReference().removeValue();
+    }
+
+    private DatabaseReference joinTimeReference() {
+        return FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(mKey).child(mPreferenceManager.getUser().getUid());
     }
 }
