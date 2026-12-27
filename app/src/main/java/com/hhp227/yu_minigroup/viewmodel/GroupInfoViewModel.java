@@ -82,27 +82,48 @@ public class GroupInfoViewModel extends ViewModel {
         }
     }
 
+    /**
+     * 그룹을 통째로 다시 쓰지 않고 내 항목만 갱신해 다른 멤버의 기록을 지우지 않는다.
+     * 이미 신청했거나 승인된 그룹에 다시 신청해도 안전해야 한다.
+     */
     private void insertGroupToFirebase() {
-        DatabaseReference userGroupListReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
-        final DatabaseReference groupsReference = FirebaseDatabase.getInstance().getReference("Groups");
-        Map<String, Object> childUpdates = new HashMap<>();
+        final DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+        final String uid = mPreferenceManager.getUser().getUid();
 
-        groupsReference.child(mKey).addListenerForSingleValueEvent(new ValueEventListener() {
+        databaseReference.child("Groups").child(mKey).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
                 GroupItem groupItem = dataSnapshot.getValue(GroupItem.class);
 
-                if (groupItem != null) {
-                    Map<String, Boolean> members = groupItem.getMembers() != null && !groupItem.getMembers().containsKey(mPreferenceManager.getUser().getUid()) ? groupItem.getMembers() : new HashMap<>();
-
-                    members.put(mPreferenceManager.getUser().getUid(), mJoinType.equals("0"));
-                    groupItem.setMembers(members);
-                    groupItem.setMemberCount(members.size());
-                    groupsReference.child(mKey).setValue(groupItem);
+                if (groupItem == null) {
+                    setLoading(false);
+                    setMessage("그룹 정보를 찾을 수 없습니다.");
+                    return;
                 }
-                setLoading(false);
-                setType(TYPE_REQUEST);
-                setMessage("신청완료");
+                Map<String, Boolean> members = groupItem.getMembers() != null ? groupItem.getMembers() : new HashMap<>();
+                boolean isJoined = Boolean.TRUE.equals(members.get(uid)); // 그 사이 승인되었다면 승인 대기로 되돌리지 않는다
+                boolean isApproved = isJoined || "0".equals(mJoinType);
+                Map<String, Object> childUpdates = new HashMap<>();
+
+                members.put(uid, isApproved);
+                childUpdates.put("Groups/" + mKey + "/members/" + uid, isApproved);
+                childUpdates.put("Groups/" + mKey + "/memberCount", members.size());
+                childUpdates.put("UserGroupList/" + uid + "/" + mKey, isApproved);
+                if (!isJoined) {
+                    // 자동가입이면 가입 시각, 승인제면 신청 시각 (승인할 때 다시 갱신된다)
+                    childUpdates.put(UserRemoteDataSource.JOIN_TIMES + "/" + mKey + "/" + uid, ServerValue.TIMESTAMP);
+                }
+                databaseReference.updateChildren(childUpdates)
+                        .addOnSuccessListener(unused -> {
+                            setLoading(false);
+                            setType(TYPE_REQUEST);
+                            setMessage("신청완료");
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "가입신청 실패", e);
+                            setLoading(false);
+                            setMessage(e.getMessage());
+                        });
             }
 
             @Override
@@ -112,10 +133,6 @@ public class GroupInfoViewModel extends ViewModel {
                 setMessage(databaseError.getMessage());
             }
         });
-        childUpdates.put("/" + mPreferenceManager.getUser().getUid() + "/" + mKey, mJoinType.equals("0"));
-        userGroupListReference.updateChildren(childUpdates);
-        // 자동가입이면 가입 시각, 승인제면 신청 시각 (승인할 때 다시 갱신된다)
-        joinTimeReference().setValue(ServerValue.TIMESTAMP);
     }
 
     private void deleteUserInGroupFromFirebase() {
