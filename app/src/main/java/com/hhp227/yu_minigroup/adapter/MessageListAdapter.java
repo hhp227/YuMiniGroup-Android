@@ -77,9 +77,19 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         return new SimpleDateFormat("a h:mm", Locale.getDefault()).format(time);
     }
 
+    /*그날의 첫 메시지이면 날짜를, 아니면 null을 반환*/
+    private String getDateText(int position) {
+        String date = getDate(mMessageItems.get(position).getTimestamp());
+        return position == 0 || !date.equals(getDate(mMessageItems.get(position - 1).getTimestamp())) ? date : null;
+    }
+
+    private static String getDate(long time) {
+        return new SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(time);
+    }
+
     /*이전 메시지와 같은 시간, 같은 사람의 메시지로 묶이지 않으면 true(이름, 프로필 이미지 표시)*/
     private boolean isSeparated(int position, MessageItem messageItem) {
-        return !(position > 0
+        return !(getDateText(position) == null
                 && getTimeStamp(mMessageItems.get(position - 1).getTimestamp()).equals(getTimeStamp(messageItem.getTimestamp()))
                 && mMessageItems.get(position - 1).getFrom().equals(messageItem.getFrom()));
     }
@@ -87,6 +97,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     /*다음 메시지와 같은 시간, 같은 사람의 메시지면 마지막 메시지에만 시간을 표시*/
     private boolean isTimestampVisible(int position, MessageItem messageItem) {
         return position + 1 == mMessageItems.size()
+                || getDateText(position + 1) != null
                 || !getTimeStamp(messageItem.getTimestamp()).equals(getTimeStamp(mMessageItems.get(position + 1).getTimestamp()))
                 || !messageItem.getFrom().equals(mMessageItems.get(position + 1).getFrom());
     }
@@ -101,6 +112,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
         public void bind(MessageItem messageItem) {
             mBinding.setMessageItem(messageItem);
+            mBinding.setDateText(getDateText(getAdapterPosition()));
             mBinding.setTimeStamp(getTimeStamp(messageItem.getTimestamp()));
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));
@@ -119,6 +131,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
         public void bind(MessageItem messageItem) {
             mBinding.setMessageItem(messageItem);
+            mBinding.setDateText(getDateText(getAdapterPosition()));
             mBinding.setTimeStamp(getTimeStamp(messageItem.getTimestamp()));
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));

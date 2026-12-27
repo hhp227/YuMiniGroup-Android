@@ -67,6 +67,28 @@
 
                     </FrameLayout>
 
+                    <TextView
+                            android:id="@+id/tv_jump_to_bottom"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:layout_alignParentBottom="true"
+                            android:layout_centerHorizontal="true"
+                            android:layout_marginBottom="16dp"
+                            android:background="@drawable/bg_jump_to_bottom"
+                            android:clickable="true"
+                            android:drawablePadding="6dp"
+                            android:elevation="4dp"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/chat_jump_to_bottom"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:visibility="invisible"
+                            app:drawableStartCompat="@drawable/ic_arrow_downward_18dp" />
+
                 </RelativeLayout>
 
                 <View

@@ -25,7 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ChatActivity extends AppCompatActivity {
+    private static final int JUMP_TO_BOTTOM_ITEM_THRESHOLD = 4;
+
+    private static final int SMOOTH_SCROLL_ITEM_COUNT = 20;
+
     private boolean mHasSelection;
+
+    private boolean mIsJumpToBottomVisible;
 
     private MessageListAdapter mAdapter;
 
@@ -90,6 +96,7 @@ public class ChatActivity extends AppCompatActivity {
         mBinding.setViewModel(mViewModel);
         mBinding.setLifecycleOwner(this);
         mBinding.rvMessage.setAdapter(mAdapter);
+        mBinding.tvJumpToBottom.setOnClickListener(view -> jumpToBottom());
         mOnLayoutChangeListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (bottom < oldBottom && mHasSelection && mAdapter.getItemCount() > 0) {
                 mBinding.rvMessage.post(() -> mBinding.rvMessage.scrollToPosition(mAdapter.getItemCount() - 1));
@@ -112,6 +119,8 @@ public class ChatActivity extends AppCompatActivity {
 
                 if (layoutManager != null) {
                     mHasSelection = layoutManager.findFirstCompletelyVisibleItemPosition() + layoutManager.getChildCount() > layoutManager.getItemCount() - 2;
+                    updateJumpToBottomButton(layoutManager.findLastVisibleItemPosition(), layoutManager.getItemCount(),
+                            recyclerView.computeVerticalScrollRange() - recyclerView.computeVerticalScrollOffset() - recyclerView.computeVerticalScrollExtent());
                 }
             }
         });
@@ -147,6 +156,51 @@ public class ChatActivity extends AppCompatActivity {
                 if (inputMessageFormState != null && inputMessageFormState.messageError != null) {
                     Toast.makeText(ChatActivity.this, inputMessageFormState.messageError, Toast.LENGTH_SHORT).show();
                 }
+            }
+        });
+    }
+
+    // 최신 메시지에서 멀어졌을 때만 버튼을 보인다 — 아래에 메시지가 5개 이상 남았거나 화면 높이보다 더 올라간 경우
+    private void updateJumpToBottomButton(int lastVisibleItem, int itemCount, int remainingHeight) {
+        if (mBinding != null) {
+            int itemsBelow = itemCount - 1 - lastVisibleItem;
+            boolean isVisible = lastVisibleItem >= 0 && itemsBelow > 0
+                    && (itemsBelow > JUMP_TO_BOTTOM_ITEM_THRESHOLD || remainingHeight > mBinding.rvMessage.getHeight());
+
+            if (mIsJumpToBottomVisible != isVisible) {
+                mIsJumpToBottomVisible = isVisible;
+                View button = mBinding.tvJumpToBottom;
+                float hiddenOffset = 32 * getResources().getDisplayMetrics().density;
+
+                button.animate().cancel();
+                if (isVisible) {
+                    if (button.getVisibility() != View.VISIBLE) {
+                        button.setAlpha(0f);
+                        button.setTranslationY(hiddenOffset);
+                        button.setVisibility(View.VISIBLE);
+                    }
+                    button.animate().alpha(1f).translationY(0f);
+                } else {
+                    button.animate().alpha(0f).translationY(hiddenOffset).withEndAction(() -> button.setVisibility(View.INVISIBLE));
+                }
+            }
+        }
+    }
+
+    // 멀리 있으면 마지막 근처까지 먼저 건너뛴 뒤 부드럽게 내려간다
+    private void jumpToBottom() {
+        LinearLayoutManager layoutManager = (LinearLayoutManager) mBinding.rvMessage.getLayoutManager();
+        int lastPosition = mAdapter.getItemCount() - 1;
+
+        if (layoutManager == null || lastPosition < 0) {
+            return;
+        }
+        if (lastPosition - layoutManager.findLastVisibleItemPosition() > SMOOTH_SCROLL_ITEM_COUNT) {
+            mBinding.rvMessage.scrollToPosition(lastPosition - SMOOTH_SCROLL_ITEM_COUNT);
+        }
+        mBinding.rvMessage.post(() -> {
+            if (mBinding != null) {
+                mBinding.rvMessage.smoothScrollToPosition(lastPosition);
             }
         });
     }
