@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+        <import type="android.view.View" />
+
+        <import type="com.hhp227.yu_minigroup.dto.NotificationItem" />
+
+        <import type="com.hhp227.yu_minigroup.helper.DateUtil" />
+
+        <variable
+                name="notificationItem"
+                type="NotificationItem" />
+    </data>
+
+    <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@{notificationItem.read ? @color/notificationRead : @color/notificationUnread}">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingLeft="20dp"
+                android:paddingTop="16dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="16dp">
+
+            <TextView
+                    android:id="@+id/tv_icon"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@{NotificationItem.TYPE_CHAT.equals(notificationItem.type) ? @drawable/bg_notification_chat : @drawable/bg_notification_reply}"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:text="@{NotificationItem.TYPE_CHAT.equals(notificationItem.type) ? @string/notification_icon_chat : @string/notification_icon_reply}"
+                    android:textSize="20sp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="@string/notification_icon_chat" />
+
+            <TextView
+                    android:id="@+id/tv_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@{notificationItem.title}"
+                    android:textColor="#333333"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toStartOf="@id/tv_time"
+                    app:layout_constraintStart_toEndOf="@id/tv_icon"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="새 댓글" />
+
+            <TextView
+                    android:id="@+id/tv_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@{DateUtil.getRelativeTime(notificationItem.timestamp)}"
+                    android:textColor="#999999"
+                    android:textSize="12sp"
+                    app:layout_constraintBaseline_toBaselineOf="@id/tv_title"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    tools:text="5분 전" />
+
+            <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="@{notificationItem.body}"
+                    android:textColor="#666666"
+                    android:textSize="14sp"
+                    app:layout_constraintEnd_toStartOf="@id/v_unread"
+                    app:layout_constraintStart_toEndOf="@id/tv_icon"
+                    app:layout_constraintTop_toBottomOf="@id/tv_title"
+                    tools:text="홍길동: 안녕하세요" />
+
+            <View
+                    android:id="@+id/v_unread"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_notification_dot"
+                    android:contentDescription="@string/notification_unread"
+                    android:visibility="@{notificationItem.read ? View.INVISIBLE : View.VISIBLE}"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/tv_time" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_gravity="bottom"
+                android:background="#F5F5F5" />
+
+    </FrameLayout>
+
+</layout>

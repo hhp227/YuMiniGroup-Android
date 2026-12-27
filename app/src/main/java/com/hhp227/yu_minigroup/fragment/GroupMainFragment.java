@@ -7,10 +7,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.*;
+import android.widget.ImageView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import androidx.lifecycle.ViewModelProvider;
@@ -21,12 +23,14 @@ import com.hhp227.yu_minigroup.activity.CreateGroupActivity;
 import com.hhp227.yu_minigroup.activity.FindGroupActivity;
 import com.hhp227.yu_minigroup.activity.GroupActivity;
 import com.hhp227.yu_minigroup.activity.MainActivity;
+import com.hhp227.yu_minigroup.activity.NotificationActivity;
 import com.hhp227.yu_minigroup.activity.RequestActivity;
 import com.hhp227.yu_minigroup.adapter.GroupGridAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentGroupMainBinding;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentGroupMainEventListener;
 import com.hhp227.yu_minigroup.viewmodel.GroupMainViewModel;
+import com.hhp227.yu_minigroup.viewmodel.NotificationViewModel;
 
 import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_AD;
 import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_GROUP;
@@ -40,6 +44,10 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
 
     private GroupMainViewModel mViewModel;
 
+    private NotificationViewModel mNotificationViewModel;
+
+    private View mNotificationView;
+
     private ActivityResultLauncher<Intent> mActivityResultLauncher;
 
     private Handler mSliderHandler;
@@ -47,9 +55,16 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
     private Runnable mSliderRunnable;
 
     @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentGroupMainBinding.inflate(inflater, container, false);
         mViewModel = new ViewModelProvider(this).get(GroupMainViewModel.class);
+        mNotificationViewModel = new ViewModelProvider(this).get(NotificationViewModel.class);
         mAdapter = new GroupGridAdapter();
         mSliderHandler = new Handler(Looper.getMainLooper());
         mSliderRunnable = new Runnable() {
@@ -116,10 +131,21 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
         super.onDestroyView();
         stopSlider();
         mBinding = null;
+        mNotificationView = null;
         mAdapter = null;
         mSliderHandler = null;
         mSliderRunnable = null;
         mActivityResultLauncher = null;
+    }
+
+    @Override
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.group_main, menu);
+        mNotificationView = menu.findItem(R.id.action_notification).getActionView();
+
+        mNotificationView.setOnClickListener(v -> startActivity(new Intent(getContext(), NotificationActivity.class)));
+        updateNotificationIcon();
+        super.onCreateOptionsMenu(menu, inflater);
     }
 
     @Override
@@ -166,6 +192,7 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
     }
 
     private void observeViewModelData() {
+        mNotificationViewModel.hasUnread().observe(getViewLifecycleOwner(), hasUnread -> updateNotificationIcon());
         mViewModel.getItemList().observe(getViewLifecycleOwner(), groupItemList -> mAdapter.submitList(groupItemList));
         mViewModel.getPopularItemList().observe(getViewLifecycleOwner(), groupItemList -> mAdapter.submitPopularGroupList(groupItemList));
         mViewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
@@ -173,6 +200,15 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
                 Snackbar.make(requireView(), message, Snackbar.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void updateNotificationIcon() {
+        if (mNotificationView != null && mNotificationViewModel != null) {
+            boolean hasUnread = Boolean.TRUE.equals(mNotificationViewModel.hasUnread().getValue());
+
+            ((ImageView) mNotificationView.findViewById(R.id.iv_notification)).setImageResource(hasUnread ? R.drawable.ic_notifications_white_24dp : R.drawable.ic_notifications_none_white_24dp);
+            mNotificationView.findViewById(R.id.v_badge).setVisibility(hasUnread ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void startSlider() {

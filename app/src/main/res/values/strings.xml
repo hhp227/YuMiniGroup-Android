@@ -14,6 +14,13 @@
     <string name="logout">로그아웃</string>
     <string name="action_group_menu1">Test1</string>
     <string name="action_group_menu2">Test2</string>
+    <string name="title_notification">알림</string>
+    <string name="notification_icon_chat" translatable="false">💬</string>
+    <string name="notification_icon_reply" translatable="false">📝</string>
+    <string name="notification_icon_empty" translatable="false">🔔</string>
+    <string name="notification_empty_title">알림이 없어요</string>
+    <string name="notification_empty_description">내 게시글의 새 댓글과 새 채팅 메시지를\n여기에서 알려드릴게요</string>
+    <string name="notification_unread">읽지 않음</string>
     <string name="title_find">그룹찾기</string>
     <string name="title_request">가입신청중 그룹</string>
     <string name="title_create">그룹 만들기</string>

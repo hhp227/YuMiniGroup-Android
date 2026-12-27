@@ -10,6 +10,7 @@ import com.hhp227.yu_minigroup.data.local.AuthLocalDataSource;
 import com.hhp227.yu_minigroup.data.remote.AuthRemoteDataSource;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
+import com.hhp227.yu_minigroup.helper.NotificationHelper;
 
 public class AuthRepository {
     private static final String EMAIL_DOMAIN = "@yu.ac.kr";
@@ -120,6 +121,12 @@ public class AuthRepository {
     }
 
     public void logout() {
+        User user = mAuthLocalDataSource.getUser();
+
+        if (user != null && user.getUid() != null) {
+            new NotificationRepository().unregisterToken(user.getUid());
+        }
+        NotificationHelper.cancelAll(AppController.getInstance());
         mAuthRemoteDataSource.signOut();
         mAuthLocalDataSource.clearUser();
         mCookieManager.removeAllCookies(value -> {});

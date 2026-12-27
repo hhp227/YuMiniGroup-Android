@@ -25,4 +25,21 @@ public class DateUtil {
     public static String getShortDateTimeString(long timeStamp) {
         return new SimpleDateFormat("yyyy.MM.dd HH:mm").format(timeStamp);
     }
+
+    // 알림 목록의 경과 시간 (예: 5분 전). 일주일이 지나면 날짜로 표시한다
+    @SuppressLint("SimpleDateFormat")
+    public static String getRelativeTime(long timeStamp) {
+        long minutes = (System.currentTimeMillis() - timeStamp) / 60000;
+
+        if (minutes < 1) {
+            return "방금 전";
+        } else if (minutes < 60) {
+            return minutes + "분 전";
+        } else if (minutes < 60 * 24) {
+            return minutes / 60 + "시간 전";
+        } else if (minutes < 60 * 24 * 7) {
+            return minutes / (60 * 24) + "일 전";
+        }
+        return new SimpleDateFormat("yyyy.MM.dd").format(timeStamp);
+    }
 }

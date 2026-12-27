@@ -11,9 +11,11 @@ import androidx.lifecycle.ViewModel;
 
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.data.ChatRepository;
+import com.hhp227.yu_minigroup.data.NotificationRepository;
 import com.hhp227.yu_minigroup.dto.MessageItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
+import com.hhp227.yu_minigroup.helper.NotificationHelper;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
 import java.util.ArrayList;
@@ -37,6 +39,8 @@ public class ChatViewModel extends ViewModel {
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
     private final ChatRepository mChatRepository = new ChatRepository();
+
+    private final NotificationRepository mNotificationRepository = new NotificationRepository();
 
     private final SavedStateHandle mSavedStateHandle;
 
@@ -87,6 +91,16 @@ public class ChatViewModel extends ViewModel {
 
     public boolean hasRequestedMore() {
         return mHasRequestedMore;
+    }
+
+    public void keepNotificationAsRead() {
+        if (mReceiver != null && getUser() != null) {
+            mNotificationRepository.keepAsRead(getUser().getUid(), NotificationHelper.getChatKey(mReceiver));
+        }
+    }
+
+    public void removeNotificationObserver() {
+        mNotificationRepository.removeObserver();
     }
 
     public void fetchInitialPage() {

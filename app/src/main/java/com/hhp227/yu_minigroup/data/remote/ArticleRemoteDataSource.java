@@ -136,6 +136,8 @@ public class ArticleRemoteDataSource {
 
                 if (value != null) {
                     callback.onSuccess(value);
+                } else {
+                    callback.onFailure(new Exception("삭제된 게시글입니다."));
                 }
             }
 

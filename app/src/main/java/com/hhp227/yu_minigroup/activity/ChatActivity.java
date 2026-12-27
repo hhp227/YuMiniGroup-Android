@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.hhp227.yu_minigroup.adapter.MessageListAdapter;
 import com.hhp227.yu_minigroup.databinding.ActivityChatBinding;
 import com.hhp227.yu_minigroup.dto.MessageItem;
+import com.hhp227.yu_minigroup.helper.NotificationHelper;
 import com.hhp227.yu_minigroup.helper.ReportHelper;
 import com.hhp227.yu_minigroup.viewmodel.ChatViewModel;
 
@@ -64,6 +65,15 @@ public class ChatActivity extends AppCompatActivity {
         super.onStart();
         // 처음 불러오기에 실패했다면 화면에 돌아올 때 다시 시도한다
         mViewModel.fetchInitialPage();
+        mViewModel.keepNotificationAsRead();
+        NotificationHelper.enterChatRoom(this, getIntent().getStringExtra("uid"));
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        mViewModel.removeNotificationObserver();
+        NotificationHelper.leaveChatRoom(getIntent().getStringExtra("uid"));
     }
 
     @Override
