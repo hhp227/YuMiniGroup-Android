@@ -11,7 +11,15 @@ public class ChatRepository {
         mChatRemoteDataSource.fetchMessageList(currentUserUid, receiver, isGroupChat, cursor, limit, callback);
     }
 
-    public void sendMessage(User user, String receiver, boolean isGroupChat, String text) {
-        mChatRemoteDataSource.sendMessage(user, receiver, isGroupChat, text);
+    public void observeNewMessages(String currentUserUid, String receiver, boolean isGroupChat, String afterKey, Callback callback) {
+        mChatRemoteDataSource.observeNewMessages(currentUserUid, receiver, isGroupChat, afterKey, callback);
+    }
+
+    public void removeMessageObserver() {
+        mChatRemoteDataSource.removeMessageObserver();
+    }
+
+    public String sendMessage(User user, String receiver, boolean isGroupChat, String text) {
+        return mChatRemoteDataSource.sendMessage(user, receiver, isGroupChat, text);
     }
 }

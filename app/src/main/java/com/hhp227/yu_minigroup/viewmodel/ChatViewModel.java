@@ -18,8 +18,10 @@ import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ChatViewModel extends ViewModel {
     private static final int LIMIT = 15;
@@ -44,9 +46,16 @@ public class ChatViewModel extends ViewModel {
 
     private String mCursor;
 
-    private String mFirstMessageKey;
-
     private boolean mHasRequestedMore;
+
+    // 실시간 수신, 내가 보낸 메시지, 페이지 조회에서 같은 메시지가 겹치지 않도록 거른다
+    private final Set<String> mMessageKeys = new HashSet<>();
+
+    private boolean mIsInitialPageLoading;
+
+    private boolean mIsInitialPageLoaded;
+
+    private boolean mIsCleared;
 
     public ChatViewModel(SavedStateHandle savedStateHandle) {
         mSavedStateHandle = savedStateHandle;
@@ -81,15 +90,16 @@ public class ChatViewModel extends ViewModel {
     }
 
     public void fetchInitialPage() {
-        if (mReceiver != null) {
-            fetchMessageList(0, null);
+        if (mReceiver != null && !mIsInitialPageLoading && !mIsInitialPageLoaded) {
+            mIsInitialPageLoading = true;
+            fetchMessageList(null);
         }
     }
 
     public void fetchPreviousPage() {
         if (!mHasRequestedMore && mCursor != null) {
             mHasRequestedMore = true;
-            fetchMessageList(getMessageCount(), mCursor);
+            fetchMessageList(mCursor);
             mCursor = null;
         }
     }
@@ -107,8 +117,11 @@ public class ChatViewModel extends ViewModel {
         }
         String trimmedMessage = message.trim();
 
-        mChatRepository.sendMessage(getUser(), mReceiver, mIsGroupChat, trimmedMessage);
-        addSentMessage(trimmedMessage);
+        String key = mChatRepository.sendMessage(getUser(), mReceiver, mIsGroupChat, trimmedMessage);
+
+        if (key != null && mMessageKeys.add(key)) {
+            addSentMessage(trimmedMessage);
+        }
         inputMessage.setValue("");
     }
 
@@ -117,17 +130,49 @@ public class ChatViewModel extends ViewModel {
 
         mMessageItems.add(new MessageItem(user.getUid(), user.getName(), message, "text", false, System.currentTimeMillis()));
         mMessageItemList.setValue(new ArrayList<>(mMessageItems));
-        mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size(), false));
+        mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size(), false, false));
     }
 
-    private void fetchMessageList(final int previousCount, final String previousCursor) {
+    private void observeNewMessages(String afterKey) {
+        mChatRepository.observeNewMessages(getUser().getUid(), mReceiver, mIsGroupChat, afterKey, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                Map.Entry<String, MessageItem> entry = (Map.Entry<String, MessageItem>) data;
+
+                if (entry.getKey() == null || entry.getValue() == null || !mMessageKeys.add(entry.getKey())) {
+                    return;
+                }
+                mMessageItems.add(entry.getValue());
+                mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                mScrollEvent.setValue(new ScrollEvent(false, 1, mMessageItems.size(), false, true));
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                mSavedStateHandle.set("messageFormState", new InputMessageFormState(throwable.getMessage()));
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        mIsCleared = true;
+        mChatRepository.removeMessageObserver();
+    }
+
+    private void fetchMessageList(final String previousCursor) {
         mChatRepository.fetchMessageList(getUser().getUid(), mReceiver, mIsGroupChat, previousCursor, LIMIT, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 List<Map.Entry<String, MessageItem>> messageItemList = (List<Map.Entry<String, MessageItem>>) data;
-                int insertPosition = Math.max(getMessageCount() - previousCount, 0);
                 int addedCount = 0;
                 String newCursor = null;
+                String lastKey = null;
 
                 for (Map.Entry<String, MessageItem> entry : messageItemList) {
                     String key = entry.getKey();
@@ -139,31 +184,40 @@ public class ChatViewModel extends ViewModel {
                     if (newCursor == null) {
                         newCursor = key;
                     }
-                    if (mFirstMessageKey != null && mFirstMessageKey.equals(key)) {
-                        continue;
-                    } else if (mFirstMessageKey == null) {
-                        mFirstMessageKey = key;
-                    }
-                    if (key.equals(previousCursor)) {
+                    lastKey = key;
+                    if (!mMessageKeys.add(key)) {
                         continue;
                     }
-                    mMessageItems.add(insertPosition + addedCount, messageItem);
+                    // 조회 중에 새 메시지가 뒤에 추가될 수 있으므로 지난 메시지는 항상 맨 앞부터 채운다
+                    mMessageItems.add(addedCount, messageItem);
                     addedCount++;
                 }
                 mHasRequestedMore = false;
                 if (newCursor != null) {
                     mCursor = newCursor;
                 }
-                if (addedCount == 0) {
-                    return;
+                if (addedCount > 0) {
+                    mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                    mScrollEvent.setValue(new ScrollEvent(previousCursor == null, addedCount, mMessageItems.size(), previousCursor != null, false));
                 }
-                mMessageItemList.setValue(new ArrayList<>(mMessageItems));
-                mScrollEvent.setValue(new ScrollEvent(previousCount == 0, addedCount, mMessageItems.size(), previousCount > 0));
+                if (previousCursor == null) {
+                    mIsInitialPageLoading = false;
+                    mIsInitialPageLoaded = true;
+                    if (!mIsCleared) {
+                        observeNewMessages(lastKey);
+                    }
+                }
             }
 
             @Override
             public void onFailure(Throwable throwable) {
                 mHasRequestedMore = false;
+                // 다시 시도할 수 있도록 요청 전 상태로 되돌린다
+                if (previousCursor == null) {
+                    mIsInitialPageLoading = false;
+                } else {
+                    mCursor = previousCursor;
+                }
                 mSavedStateHandle.set("messageFormState", new InputMessageFormState(throwable.getMessage()));
             }
 
@@ -171,10 +225,6 @@ public class ChatViewModel extends ViewModel {
             public void onLoading() {
             }
         });
-    }
-
-    private int getMessageCount() {
-        return mMessageItems.size();
     }
 
     public static final class ScrollEvent {
@@ -186,11 +236,15 @@ public class ChatViewModel extends ViewModel {
 
         public final boolean requestedMore;
 
-        public ScrollEvent(boolean initialLoad, int addedCount, int itemCount, boolean requestedMore) {
+        // 실시간으로 받은 새 메시지
+        public final boolean received;
+
+        public ScrollEvent(boolean initialLoad, int addedCount, int itemCount, boolean requestedMore, boolean received) {
             this.initialLoad = initialLoad;
             this.addedCount = addedCount;
             this.itemCount = itemCount;
             this.requestedMore = requestedMore;
+            this.received = received;
         }
     }
 
