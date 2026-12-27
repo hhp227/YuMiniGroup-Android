@@ -6,6 +6,7 @@ import android.webkit.CookieManager;
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
 import com.android.volley.toolbox.Volley;
+import com.hhp227.yu_minigroup.helper.NetworkStatusBanner;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
 public class AppController extends Application {
@@ -23,6 +24,8 @@ public class AppController extends Application {
     public void onCreate() {
         super.onCreate();
         mInstance = this;
+
+        NetworkStatusBanner.start(this);
     }
 
     public static synchronized AppController getInstance() {

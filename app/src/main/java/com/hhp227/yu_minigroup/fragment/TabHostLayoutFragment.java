@@ -148,7 +148,7 @@ public class TabHostLayoutFragment extends Fragment {
         if (mGroupImage != null && !mGroupImage.contains("share_nophoto")) {
             Glide.with(this)
                     .load(mGroupImage)
-                    .apply(RequestOptions.errorOf(R.drawable.header))
+                    .apply(RequestOptions.placeholderOf(R.drawable.image_placeholder).error(R.drawable.image_placeholder))
                     .into(mBinding.ivHeader);
             mBinding.ivTitle.setVisibility(View.INVISIBLE);
             mBinding.gradient.setVisibility(View.VISIBLE);

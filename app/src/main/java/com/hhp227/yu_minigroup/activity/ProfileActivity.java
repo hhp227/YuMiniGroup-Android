@@ -151,8 +151,11 @@ public class ProfileActivity extends AppCompatActivity implements OnActivityProf
 
     private void onCameraActivityResult(ActivityResult result) {
         if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-            if (result.getData().getExtras().get("data") != null) {
-                mViewModel.setBitmap((Bitmap) result.getData().getExtras().get("data"));
+            // 갤러리는 extras 없이 Uri만 돌려주기도 하므로 null을 확인한다
+            Bundle extras = result.getData().getExtras();
+
+            if (extras != null && extras.get("data") != null) {
+                mViewModel.setBitmap((Bitmap) extras.get("data"));
             } else if (result.getData().getData() != null) {
                 mViewModel.setBitmap(new BitmapUtil(getBaseContext()).bitmapResize(result.getData().getData(), 200));
             }

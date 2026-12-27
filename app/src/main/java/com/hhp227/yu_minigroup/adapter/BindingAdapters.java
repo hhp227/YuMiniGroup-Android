@@ -3,9 +3,11 @@ package com.hhp227.yu_minigroup.adapter;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -19,7 +21,6 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestOptions;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.youtube.player.YouTubeInitializationResult;
@@ -42,13 +43,26 @@ import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_GROUP;
 import static com.hhp227.yu_minigroup.viewmodel.YoutubeSearchViewModel.API_KEY;
 
 public class BindingAdapters {
+    /*로딩중이거나 로딩에 실패하면 공통 이미지를 보여준다.
+    crossFade는 비율이 다른 placeholder와 겹치면 이미지가 찌그러지므로 함께 쓰지 않는다*/
+    private static RequestOptions imageOptions(ImageView view) {
+        RequestOptions options = RequestOptions.placeholderOf(R.drawable.image_placeholder).error(R.drawable.image_placeholder);
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+
+        // 높이가 wrap_content면 뷰가 placeholder 크기로 측정되어 세로 이미지가 작게 디코딩되므로 화면 기준으로 고정한다
+        if (params == null || params.height == ViewGroup.LayoutParams.WRAP_CONTENT) {
+            DisplayMetrics metrics = view.getResources().getDisplayMetrics();
+            return options.override(metrics.widthPixels, Math.max(metrics.widthPixels, metrics.heightPixels));
+        }
+        return options;
+    }
+
     @BindingAdapter("imageUrl")
     public static void loadImage(ImageView view, String url) {
         if (url != null && !url.isEmpty()) {
             Glide.with(view.getContext())
                     .load(url)
-                    .apply(RequestOptions.placeholderOf(R.drawable.ic_launcher_background).error(R.drawable.ic_launcher_background))
-                    .transition(DrawableTransitionOptions.withCrossFade(150))
+                    .apply(imageOptions(view))
                     .into(view);
         }
     }
@@ -68,12 +82,17 @@ public class BindingAdapters {
         }
     }
 
-    /*Bitmap, 이미지 URL, YouTubeItem(썸네일)을 별도의 옵션없이 로드한다*/
+    /*Bitmap, 이미지 URL, YouTubeItem(썸네일)을 로드한다*/
     @BindingAdapter("image")
     public static void bindImage(ImageView view, Object image) {
-        Glide.with(view.getContext())
-                .load(image instanceof YouTubeItem ? ((YouTubeItem) image).thumbnail : image)
-                .into(view);
+        if (image != null) {
+            Glide.with(view.getContext())
+                    .load(image instanceof YouTubeItem ? ((YouTubeItem) image).thumbnail : image)
+                    .apply(imageOptions(view))
+                    .into(view);
+        } else {
+            Glide.with(view.getContext()).clear(view);
+        }
     }
 
     @BindingAdapter("replyCount")
@@ -221,7 +240,7 @@ public class BindingAdapters {
                 articleImage.setOnClickListener(v -> onImageClickListener.accept(finalI));
                 Glide.with(view)
                         .load(list.get(i))
-                        .apply(RequestOptions.errorOf(R.drawable.ic_launcher_background))
+                        .apply(imageOptions(articleImage))
                         .into(articleImage);
                 view.addView(articleImage);
             }
