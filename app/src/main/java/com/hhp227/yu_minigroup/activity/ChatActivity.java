@@ -67,6 +67,7 @@ public class ChatActivity extends AppCompatActivity {
         // 처음 불러오기에 실패했다면 화면에 돌아올 때 다시 시도한다
         mViewModel.fetchInitialPage();
         mViewModel.keepNotificationAsRead();
+        mViewModel.resumeReading();
         NotificationHelper.enterChatRoom(this, getIntent().getStringExtra("uid"));
     }
 
@@ -74,6 +75,7 @@ public class ChatActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         mViewModel.removeNotificationObserver();
+        mViewModel.pauseReading();
         NotificationHelper.leaveChatRoom(getIntent().getStringExtra("uid"));
     }
 

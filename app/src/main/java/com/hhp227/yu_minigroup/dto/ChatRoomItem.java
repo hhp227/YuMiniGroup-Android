@@ -8,13 +8,17 @@ public class ChatRoomItem {
 
     private final long timestamp;
 
-    public ChatRoomItem(String receiver, boolean groupChat, String name, String image, String message, long timestamp) {
+    // 내가 아직 읽지 않은 메시지 수
+    private final int unreadCount;
+
+    public ChatRoomItem(String receiver, boolean groupChat, String name, String image, String message, long timestamp, int unreadCount) {
         this.receiver = receiver;
         this.groupChat = groupChat;
         this.name = name;
         this.image = image;
         this.message = message;
         this.timestamp = timestamp;
+        this.unreadCount = unreadCount;
     }
 
     public String getReceiver() {
@@ -39,5 +43,9 @@ public class ChatRoomItem {
 
     public long getTimestamp() {
         return timestamp;
+    }
+
+    public int getUnreadCount() {
+        return unreadCount;
     }
 }

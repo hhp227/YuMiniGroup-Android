@@ -100,16 +100,34 @@
                             android:textColor="#434343"
                             android:textSize="16dp" />
 
-                    <TextView
-                            android:id="@+id/tv_timestamp"
+                    <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="bottom"
                             android:layout_marginEnd="50dp"
-                            android:paddingBottom="2dp"
-                            android:text="@{timeStamp}"
-                            android:textSize="10dp"
-                            android:visibility="@{timestampVisible ? View.VISIBLE : View.INVISIBLE}" />
+                            android:gravity="start"
+                            android:orientation="vertical">
+
+                        <TextView
+                                android:id="@+id/tv_unread_count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@{String.valueOf(messageItem.unreadCount)}"
+                                android:textColor="?attr/colorPrimary"
+                                android:textSize="10dp"
+                                android:textStyle="bold"
+                                android:visibility="@{messageItem.unreadCount > 0 ? View.VISIBLE : View.GONE}" />
+
+                        <TextView
+                                android:id="@+id/tv_timestamp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingBottom="2dp"
+                                android:text="@{timeStamp}"
+                                android:textSize="10dp"
+                                android:visibility="@{timestampVisible ? View.VISIBLE : View.INVISIBLE}" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 

@@ -23,6 +23,18 @@ public class ChatRepository {
         mChatRemoteDataSource.removeMessageObserver();
     }
 
+    public void observeReadStatus(String currentUserUid, String receiver, boolean isGroupChat, Callback callback) {
+        mChatRemoteDataSource.observeReadStatus(currentUserUid, receiver, isGroupChat, callback);
+    }
+
+    public void removeReadStatusObserver() {
+        mChatRemoteDataSource.removeReadStatusObserver();
+    }
+
+    public void markAsRead(String currentUserUid, String receiver, boolean isGroupChat, String messageKey) {
+        mChatRemoteDataSource.markAsRead(currentUserUid, receiver, isGroupChat, messageKey);
+    }
+
     public String sendMessage(User user, String receiver, boolean isGroupChat, String text) {
         return mChatRemoteDataSource.sendMessage(user, receiver, isGroupChat, text);
     }

@@ -1,5 +1,6 @@
 package com.hhp227.yu_minigroup.dto;
 
+import com.google.firebase.database.Exclude;
 import com.google.firebase.database.PropertyName;
 
 import java.io.Serializable;
@@ -16,6 +17,11 @@ public class MessageItem implements Serializable {
     private boolean seen;
 
     private long timestamp;
+
+    private String key;
+
+    // 이 메시지를 아직 읽지 않은 사람 수
+    private int unreadCount;
 
     public MessageItem() {
     }
@@ -87,5 +93,25 @@ public class MessageItem implements Serializable {
     @PropertyName("timestamp")
     public void setTimestamp(long timestamp) {
         this.timestamp = timestamp;
+    }
+
+    @Exclude
+    public String getKey() {
+        return key;
+    }
+
+    @Exclude
+    public void setKey(String key) {
+        this.key = key;
+    }
+
+    @Exclude
+    public int getUnreadCount() {
+        return unreadCount;
+    }
+
+    @Exclude
+    public void setUnreadCount(int unreadCount) {
+        this.unreadCount = unreadCount;
     }
 }

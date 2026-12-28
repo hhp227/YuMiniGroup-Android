@@ -13,6 +13,7 @@ import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.data.ChatRepository;
 import com.hhp227.yu_minigroup.data.NotificationRepository;
 import com.hhp227.yu_minigroup.dto.MessageItem;
+import com.hhp227.yu_minigroup.dto.ReadStatus;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.NotificationHelper;
@@ -63,6 +64,14 @@ public class ChatViewModel extends ViewModel {
 
     private boolean mIsCleared;
 
+    // 읽음 기록을 받지 못하면 null이고, 이때는 안 읽은 사람 수를 표시하지 않는다
+    private ReadStatus mReadStatus;
+
+    // 채팅방이 화면에 보이는 동안에만 읽은 것으로 처리한다
+    private boolean mIsReading;
+
+    private String mLastReadKey;
+
     public ChatViewModel(SavedStateHandle savedStateHandle) {
         mSavedStateHandle = savedStateHandle;
         mReceiver = savedStateHandle.get("uid");
@@ -71,6 +80,7 @@ public class ChatViewModel extends ViewModel {
         inputMessage = savedStateHandle.getLiveData("inputMessage", "");
 
         if (mReceiver != null) {
+            observeReadStatus();
             fetchInitialPage();
         }
     }
@@ -109,6 +119,15 @@ public class ChatViewModel extends ViewModel {
         mNotificationRepository.removeObserver();
     }
 
+    public void resumeReading() {
+        mIsReading = true;
+        markAsRead();
+    }
+
+    public void pauseReading() {
+        mIsReading = false;
+    }
+
     public void fetchInitialPage() {
         if (mReceiver != null && !mIsInitialPageLoading && !mIsInitialPageLoaded) {
             mIsInitialPageLoading = true;
@@ -140,7 +159,7 @@ public class ChatViewModel extends ViewModel {
         String key = mChatRepository.sendMessage(getUser(), mReceiver, mIsGroupChat, trimmedMessage);
 
         if (key != null && mMessageKeys.add(key)) {
-            addSentMessage(trimmedMessage);
+            addSentMessage(key, trimmedMessage);
         }
         inputMessage.setValue("");
     }
@@ -163,12 +182,70 @@ public class ChatViewModel extends ViewModel {
         });
     }
 
-    private void addSentMessage(String message) {
+    private void addSentMessage(String key, String message) {
         User user = getUser();
+        MessageItem messageItem = new MessageItem(user.getUid(), user.getName(), message, "text", false, System.currentTimeMillis());
 
-        mMessageItems.add(new MessageItem(user.getUid(), user.getName(), message, "text", false, System.currentTimeMillis()));
-        mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+        messageItem.setKey(key);
+        mMessageItems.add(messageItem);
+        updateMessageItemList();
         mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size(), false, false));
+    }
+
+    private void updateMessageItemList() {
+        updateUnreadCount();
+        mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+        markAsRead();
+    }
+
+    // 표시할 값이 바뀐 메시지가 있으면 true
+    private boolean updateUnreadCount() {
+        boolean isChanged = false;
+
+        if (mReadStatus != null) {
+            for (MessageItem messageItem : mMessageItems) {
+                int unreadCount = mReadStatus.getUnreadCount(messageItem, getUser().getUid());
+
+                if (messageItem.getUnreadCount() != unreadCount) {
+                    messageItem.setUnreadCount(unreadCount);
+                    isChanged = true;
+                }
+            }
+        }
+        return isChanged;
+    }
+
+    // 마지막 메시지까지 읽었다고 기록한다. 이미 기록한 위치보다 뒤로 돌아가지 않는다
+    private void markAsRead() {
+        if (mIsReading && !mMessageItems.isEmpty()) {
+            String key = mMessageItems.get(mMessageItems.size() - 1).getKey();
+
+            if (mLastReadKey == null || mLastReadKey.compareTo(key) < 0) {
+                mLastReadKey = key;
+                mChatRepository.markAsRead(getUser().getUid(), mReceiver, mIsGroupChat, key);
+            }
+        }
+    }
+
+    private void observeReadStatus() {
+        mChatRepository.observeReadStatus(getUser().getUid(), mReceiver, mIsGroupChat, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                mReadStatus = (ReadStatus) data;
+                if (updateUnreadCount()) {
+                    mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                }
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                // 안 읽은 사람 수만 표시하지 않고 채팅은 그대로 쓸 수 있게 한다
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
     }
 
     private void observeNewMessages(String afterKey) {
@@ -180,8 +257,9 @@ public class ChatViewModel extends ViewModel {
                 if (entry.getKey() == null || entry.getValue() == null || !mMessageKeys.add(entry.getKey())) {
                     return;
                 }
+                entry.getValue().setKey(entry.getKey());
                 mMessageItems.add(entry.getValue());
-                mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                updateMessageItemList();
                 mScrollEvent.setValue(new ScrollEvent(false, 1, mMessageItems.size(), false, true));
             }
 
@@ -201,6 +279,7 @@ public class ChatViewModel extends ViewModel {
         super.onCleared();
         mIsCleared = true;
         mChatRepository.removeMessageObserver();
+        mChatRepository.removeReadStatusObserver();
     }
 
     private void fetchMessageList(final String previousCursor) {
@@ -227,6 +306,7 @@ public class ChatViewModel extends ViewModel {
                         continue;
                     }
                     // 조회 중에 새 메시지가 뒤에 추가될 수 있으므로 지난 메시지는 항상 맨 앞부터 채운다
+                    messageItem.setKey(key);
                     mMessageItems.add(addedCount, messageItem);
                     addedCount++;
                 }
@@ -235,7 +315,7 @@ public class ChatViewModel extends ViewModel {
                     mCursor = newCursor;
                 }
                 if (addedCount > 0) {
-                    mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                    updateMessageItemList();
                     mScrollEvent.setValue(new ScrollEvent(previousCursor == null, addedCount, mMessageItems.size(), previousCursor != null, false));
                 }
                 if (previousCursor == null) {

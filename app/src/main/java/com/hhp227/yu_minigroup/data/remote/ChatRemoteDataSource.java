@@ -14,6 +14,7 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 import com.hhp227.yu_minigroup.dto.ChatRoomItem;
 import com.hhp227.yu_minigroup.dto.MessageItem;
+import com.hhp227.yu_minigroup.dto.ReadStatus;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 
@@ -26,11 +27,20 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ChatRemoteDataSource {
+    // 채팅 목록에서 안 읽은 메시지를 세는 범위. 화면에는 99+까지만 표시한다
+    private static final int UNREAD_LIMIT = 100;
+
     private final DatabaseReference mDatabaseReference = FirebaseDatabase.getInstance().getReference("Messages");
 
     private Query mNewMessageQuery;
 
     private ChildEventListener mNewMessageListener;
+
+    // 어디까지 읽었는지 기록한다. reads는 채팅방이 아니라 읽음 기록을 모아 둔 칸이다.
+    // 그 아래는 메시지와 같은 방식으로 그룹은 {그룹 key}/{읽은 사람}, 1:1은 {읽은 사람}/{상대}다
+    private final DatabaseReference mReadReference = mDatabaseReference.child("reads");
+
+    private final Map<DatabaseReference, ValueEventListener> mReadStatusListeners = new HashMap<>();
 
     /**
      * 가입한 그룹의 채팅방과 대화한 적이 있는 1:1 채팅방을 최근 메시지 순으로 모은다. 메시지가 없는 그룹은 뒤에 이름순으로 두고,
@@ -87,7 +97,7 @@ public class ChatRemoteDataSource {
 
                 if (dataSnapshot.hasChildren()) {
                     for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                        fetchGroupChatRoom(snapshot.getKey(), new Callback() {
+                        fetchGroupChatRoom(currentUserUid, snapshot.getKey(), new Callback() {
                             @Override
                             public <T> void onSuccess(T data) {
                                 if (data != null) {
@@ -130,11 +140,15 @@ public class ChatRemoteDataSource {
     }
 
     // 아직 메시지가 없는 그룹은 메시지 없이(timestamp 0) 넘기고, 이미 폐쇄된 그룹이면 null을 넘긴다
-    private void fetchGroupChatRoom(String groupKey, Callback callback) {
-        mDatabaseReference.child(groupKey).orderByKey().limitToLast(1).addListenerForSingleValueEvent(new ValueEventListener() {
+    private void fetchGroupChatRoom(String currentUserUid, String groupKey, Callback callback) {
+        mDatabaseReference.child(groupKey).orderByKey().limitToLast(UNREAD_LIMIT).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot messageSnapshot) {
-                DataSnapshot lastMessage = messageSnapshot.hasChildren() ? messageSnapshot.getChildren().iterator().next() : null;
+                DataSnapshot lastMessage = null;
+
+                for (DataSnapshot snapshot : messageSnapshot.getChildren()) {
+                    lastMessage = snapshot;
+                }
                 String message = lastMessage != null ? getString(lastMessage, "message") : null;
                 long timestamp = lastMessage != null ? getTimestamp(lastMessage) : 0;
 
@@ -143,7 +157,29 @@ public class ChatRemoteDataSource {
                     public void onDataChange(@NonNull DataSnapshot groupSnapshot) {
                         String name = getString(groupSnapshot, "name");
 
-                        callback.onSuccess(name != null ? new ChatRoomItem(groupKey, true, name, getString(groupSnapshot, "image"), message, timestamp) : null);
+                        if (name != null) {
+                            Object joinTime = groupSnapshot.child("joinTimes").child(currentUserUid).getValue();
+
+                            mReadReference.child(groupKey).child(currentUserUid).addListenerForSingleValueEvent(new ValueEventListener() {
+                                @Override
+                                public void onDataChange(@NonNull DataSnapshot readSnapshot) {
+                                    String lastReadKey = readSnapshot.getValue() instanceof String ? (String) readSnapshot.getValue() : null;
+
+                                    complete(countUnread(messageSnapshot, currentUserUid, joinTime instanceof Number ? ((Number) joinTime).longValue() : 0, lastReadKey));
+                                }
+
+                                @Override
+                                public void onCancelled(@NonNull DatabaseError databaseError) {
+                                    complete(0); // 읽음 기록을 못 읽어도 채팅방 자체는 보여준다
+                                }
+
+                                private void complete(int unreadCount) {
+                                    callback.onSuccess(new ChatRoomItem(groupKey, true, name, getString(groupSnapshot, "image"), message, timestamp, unreadCount));
+                                }
+                            });
+                        } else {
+                            callback.onSuccess(null);
+                        }
                     }
 
                     @Override
@@ -160,8 +196,23 @@ public class ChatRemoteDataSource {
         });
     }
 
-    // 상대방 이름은 상대방이 보낸 가장 최근 메시지에서 찾고, 내가 보낸 메시지만 있으면 Users에서 읽는다
     private void fetchDirectChatRoomList(String currentUserUid, Callback callback) {
+        mReadReference.child(currentUserUid).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                fetchDirectChatRoomList(currentUserUid, dataSnapshot, callback);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                fetchDirectChatRoomList(currentUserUid, null, callback);
+            }
+        });
+    }
+
+    // 상대방 이름은 상대방이 보낸 가장 최근 메시지에서 찾고, 내가 보낸 메시지만 있으면 Users에서 읽는다.
+    // 읽음 기록을 못 읽었으면 readSnapshot이 null이고 안 읽은 메시지 수를 표시하지 않는다
+    private void fetchDirectChatRoomList(String currentUserUid, @Nullable DataSnapshot readSnapshot, Callback callback) {
         mDatabaseReference.child(currentUserUid).addListenerForSingleValueEvent(new ValueEventListener() {
             private final List<ChatRoomItem> chatRoomItemList = new ArrayList<>();
 
@@ -183,20 +234,21 @@ public class ChatRemoteDataSource {
                             }
                         }
                         final DataSnapshot message = lastMessage;
+                        final int unreadCount = readSnapshot != null ? countUnread(snapshot, currentUserUid, 0, getString(readSnapshot, uid)) : 0;
 
                         // 자식이 있는 노드만 읽히므로 메시지는 항상 하나 이상 있다
                         if (name != null) {
-                            complete(createItem(uid, name, message));
+                            complete(createItem(uid, name, message, unreadCount));
                         } else {
                             FirebaseDatabase.getInstance().getReference("Users").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
                                 @Override
                                 public void onDataChange(@NonNull DataSnapshot userSnapshot) {
-                                    complete(createItem(uid, UserRemoteDataSource.resolveName(userSnapshot, uid), message));
+                                    complete(createItem(uid, UserRemoteDataSource.resolveName(userSnapshot, uid), message, unreadCount));
                                 }
 
                                 @Override
                                 public void onCancelled(@NonNull DatabaseError databaseError) {
-                                    complete(createItem(uid, uid, message)); // 이름을 못 읽어도 채팅방 자체는 보여준다
+                                    complete(createItem(uid, uid, message, unreadCount)); // 이름을 못 읽어도 채팅방 자체는 보여준다
                                 }
                             });
                         }
@@ -213,8 +265,8 @@ public class ChatRemoteDataSource {
                 }
             }
 
-            private ChatRoomItem createItem(String uid, String name, DataSnapshot lastMessage) {
-                return new ChatRoomItem(uid, false, name, null, getString(lastMessage, "message"), getTimestamp(lastMessage));
+            private ChatRoomItem createItem(String uid, String name, DataSnapshot lastMessage, int unreadCount) {
+                return new ChatRoomItem(uid, false, name, null, getString(lastMessage, "message"), getTimestamp(lastMessage), unreadCount);
             }
 
             @Override
@@ -222,6 +274,20 @@ public class ChatRemoteDataSource {
                 callback.onFailure(databaseError.toException());
             }
         });
+    }
+
+    private static int countUnread(DataSnapshot messageSnapshot, String currentUserUid, long joinTime, @Nullable String lastReadKey) {
+        int count = 0;
+
+        for (DataSnapshot snapshot : messageSnapshot.getChildren()) {
+            MessageItem messageItem = new MessageItem(getString(snapshot, "from"), null, null, null, false, getTimestamp(snapshot));
+
+            messageItem.setKey(snapshot.getKey());
+            if (ReadStatus.isUnread(messageItem, currentUserUid, joinTime, lastReadKey)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     // 형식이 다른 데이터 하나 때문에 목록 전체가 죽지 않도록 타입을 확인하고 읽는다
@@ -305,6 +371,100 @@ public class ChatRemoteDataSource {
         }
         mNewMessageQuery = null;
         mNewMessageListener = null;
+    }
+
+    // 참여자들이 어디까지 읽었는지 실시간 수신한다
+    public void observeReadStatus(String currentUserUid, String receiver, boolean isGroupChat, Callback callback) {
+        Map<String, Long> joinTimes = new HashMap<>();
+        Map<String, String> lastReadKeys = new HashMap<>();
+
+        removeReadStatusObserver();
+        if (isGroupChat) {
+            // 멤버와 읽은 위치를 모두 받은 뒤부터 알린다
+            boolean[] isLoaded = new boolean[2];
+
+            addReadStatusListener(FirebaseDatabase.getInstance().getReference("Groups").child(receiver), new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    joinTimes.clear();
+                    for (DataSnapshot snapshot : dataSnapshot.child("members").getChildren()) {
+                        // 값이 false면 아직 가입 승인을 기다리는 사람이다
+                        if (Boolean.TRUE.equals(snapshot.getValue())) {
+                            Object joinTime = dataSnapshot.child("joinTimes").child(snapshot.getKey()).getValue();
+
+                            joinTimes.put(snapshot.getKey(), joinTime instanceof Number ? ((Number) joinTime).longValue() : 0L);
+                        }
+                    }
+                    isLoaded[0] = true;
+                    if (isLoaded[1]) {
+                        callback.onSuccess(new ReadStatus(joinTimes, lastReadKeys));
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    callback.onFailure(databaseError.toException());
+                }
+            });
+            addReadStatusListener(mReadReference.child(receiver), new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    lastReadKeys.clear();
+                    for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                        if (snapshot.getValue() instanceof String) {
+                            lastReadKeys.put(snapshot.getKey(), (String) snapshot.getValue());
+                        }
+                    }
+                    isLoaded[1] = true;
+                    if (isLoaded[0]) {
+                        callback.onSuccess(new ReadStatus(joinTimes, lastReadKeys));
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    callback.onFailure(databaseError.toException());
+                }
+            });
+        } else {
+            joinTimes.put(receiver, 0L);
+            addReadStatusListener(mReadReference.child(receiver).child(currentUserUid), new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    lastReadKeys.clear();
+                    if (dataSnapshot.getValue() instanceof String) {
+                        lastReadKeys.put(receiver, (String) dataSnapshot.getValue());
+                    }
+                    callback.onSuccess(new ReadStatus(joinTimes, lastReadKeys));
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    callback.onFailure(databaseError.toException());
+                }
+            });
+        }
+    }
+
+    private void addReadStatusListener(DatabaseReference databaseReference, ValueEventListener listener) {
+        mReadStatusListeners.put(databaseReference, listener);
+        databaseReference.addValueEventListener(listener);
+    }
+
+    public void removeReadStatusObserver() {
+        for (Map.Entry<DatabaseReference, ValueEventListener> entry : mReadStatusListeners.entrySet()) {
+            entry.getKey().removeEventListener(entry.getValue());
+        }
+        mReadStatusListeners.clear();
+    }
+
+    // messageKey까지 읽었다고 기록한다
+    public void markAsRead(String currentUserUid, String receiver, boolean isGroupChat, String messageKey) {
+        DatabaseReference databaseReference = isGroupChat
+                ? mReadReference.child(receiver).child(currentUserUid)
+                : mReadReference.child(currentUserUid).child(receiver);
+
+        databaseReference.setValue(messageKey);
     }
 
     // 1:1 채팅방에서 내 쪽 대화만 지운다. 상대방 쪽(Messages/{상대}/{나})은 건드리지 않는다

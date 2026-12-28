@@ -325,6 +325,7 @@ public class GroupRemoteDataSource {
                             StorageCleaner.delete(articleImageList);
                             StorageCleaner.delete(groupItem != null ? groupItem.getImage() : null);
                             databaseReference.child("Schedules").child(key).removeValue();
+                            databaseReference.child("Messages").child("reads").child(key).removeValue();
                             callback.onSuccess(true);
                         })
                         .addOnFailureListener(callback::onFailure);
