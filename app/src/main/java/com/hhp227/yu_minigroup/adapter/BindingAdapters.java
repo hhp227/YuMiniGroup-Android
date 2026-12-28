@@ -1,6 +1,5 @@
 package com.hhp227.yu_minigroup.adapter;
 
-import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.util.DisplayMetrics;
@@ -23,15 +22,12 @@ import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestOptions;
 import com.google.android.material.navigation.NavigationBarView;
-import com.google.android.youtube.player.YouTubeInitializationResult;
-import com.google.android.youtube.player.YouTubePlayer;
-import com.google.android.youtube.player.YouTubePlayerView;
 import com.hhp227.yu_minigroup.R;
-import com.hhp227.yu_minigroup.activity.ArticleActivity;
 import com.hhp227.yu_minigroup.dto.TimetableItem;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.ui.SemesterTimetableView;
 import com.hhp227.yu_minigroup.ui.TimetableView;
+import com.hhp227.yu_minigroup.ui.YouTubeWebView;
 import com.hhp227.yu_minigroup.ui.calendar.ExtendedCalendarView;
 
 import java.util.Calendar;
@@ -41,7 +37,6 @@ import java.util.function.Consumer;
 
 import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_AD;
 import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_GROUP;
-import static com.hhp227.yu_minigroup.viewmodel.YoutubeSearchViewModel.API_KEY;
 
 public class BindingAdapters {
     /*로딩중이거나 로딩에 실패하면 공통 이미지를 보여준다.
@@ -234,9 +229,14 @@ public class BindingAdapters {
 
     @BindingAdapter(value = {"imageList", "onImageClick", "youtube"}, requireAll = false)
     public static void bindImageList(LinearLayout view, List<String> list, Consumer<Integer> onImageClickListener, YouTubeItem youTubeItem) {
+        // 이전에 재생하던 영상은 뷰만 빼면 소리가 계속 날 수 있어 완전히 정리한다
+        for (int i = view.getChildCount() - 1; i >= 0; i--) {
+            if (view.getChildAt(i) instanceof YouTubeWebView) {
+                ((YouTubeWebView) view.getChildAt(i)).release();
+            }
+        }
         view.removeAllViews();
         if (list != null) {
-            view.removeAllViews();
             for (int i = 0; i < list.size(); i++) {
                 int finalI = i;
                 ImageView articleImage = new ImageView(view.getContext());
@@ -253,41 +253,14 @@ public class BindingAdapters {
             }
         }
         if (youTubeItem != null) {
-            LinearLayout youtubeContainer = new LinearLayout(view.getContext());
-            YouTubePlayerView youTubePlayerView = new YouTubePlayerView(view.getContext());
+            YouTubeWebView youTubeWebView = new YouTubeWebView(view.getContext());
+            // 높이가 WRAP_CONTENT면 WebView가 페이지 높이를 0으로 잡아 영상이 보이지 않는다. 실제 높이는 YouTubeWebView가 16:9로 정한다
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
 
-            youTubePlayerView.initialize(API_KEY, new YouTubePlayer.OnInitializedListener() {
-                @Override
-                public void onInitializationSuccess(YouTubePlayer.Provider provider, YouTubePlayer youTubePlayer, boolean b) {
-                    youTubePlayer.setPlayerStyle(YouTubePlayer.PlayerStyle.DEFAULT);
-                    youTubePlayer.setShowFullscreenButton(true);
-                    if (b) {
-                        youTubePlayer.play();
-                    } else {
-                        try {
-                            youTubePlayer.cueVideo(youTubeItem.videoId);
-                        } catch (IllegalStateException e) {
-                            youTubePlayerView.initialize(API_KEY, this);
-                        }
-                    }
-                }
-
-                @Override
-                public void onInitializationFailure(YouTubePlayer.Provider provider, YouTubeInitializationResult youTubeInitializationResult) {
-                    try {
-                        if (youTubeInitializationResult.isUserRecoverableError())
-                            youTubeInitializationResult.getErrorDialog((Activity) view.getContext(), 0).show();
-                    } catch (Exception e) {
-                        if (e.getMessage() != null) {
-                            Log.e(ArticleActivity.class.getSimpleName(), e.getMessage());
-                        }
-                    }
-                }
-            });
-            youtubeContainer.addView(youTubePlayerView);
-            youtubeContainer.setPadding(0, 0, 0, 30);
+            params.bottomMargin = 30;
+            youTubeWebView.loadVideo(youTubeItem.videoId);
             // 수정하면서 이미지를 빼면 저장된 위치가 이미지 수를 넘을 수 있다. -1은 맨 뒤를 뜻한다
-            view.addView(youtubeContainer, youTubeItem.position > view.getChildCount() ? -1 : youTubeItem.position);
+            view.addView(youTubeWebView, youTubeItem.position > view.getChildCount() ? -1 : youTubeItem.position, params);
         }
     }
 

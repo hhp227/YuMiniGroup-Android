@@ -38,22 +38,14 @@ public class ScheduleRemoteDataSource {
     // 선택한 달에 걸쳐 있는 학사일정을 가져온다
     public void getAcademicSchedule(int year, int month, Callback callback) {
         String endPoint = EndPoint.URL_SCHEDULE.replace("{YEAR}", String.valueOf(year));
-        StringRequest stringRequest = new StringRequest(Request.Method.GET, endPoint, new Response.Listener<String>() {
-            @Override
-            public void onResponse(String response) {
-                try {
-                    callback.onSuccess(parseSchedule(response, String.format(Locale.US, "%d-%02d", year, month)));
-                } catch (Exception e) {
-                    Log.e("ScheduleRemoteDataSource", "학사일정 형식 오류: " + endPoint, e);
-                    callback.onFailure(new Exception("학사일정을 불러오지 못했습니다."));
-                }
+        StringRequest stringRequest = new StringRequest(Request.Method.GET, endPoint, response -> {
+            try {
+                callback.onSuccess(parseSchedule(response, String.format(Locale.US, "%d-%02d", year, month)));
+            } catch (Exception e) {
+                Log.e("ScheduleRemoteDataSource", "학사일정 형식 오류: " + endPoint, e);
+                callback.onFailure(new Exception("학사일정을 불러오지 못했습니다."));
             }
-        }, new Response.ErrorListener() {
-            @Override
-            public void onErrorResponse(VolleyError error) {
-                callback.onFailure(error);
-            }
-        });
+        }, callback::onFailure);
 
         callback.onLoading();
         AppController.getInstance().addToRequestQueue(stringRequest);
