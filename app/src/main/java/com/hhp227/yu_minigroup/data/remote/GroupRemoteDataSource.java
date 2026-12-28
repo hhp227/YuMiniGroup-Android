@@ -10,7 +10,6 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
-import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
@@ -27,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class GroupRemoteDataSource {
     // 가입한 그룹이 없을 때 첫 화면에 띄우는 인기 모임 개수
@@ -55,7 +55,7 @@ public class GroupRemoteDataSource {
         Query query = databaseReference.child(user.getUid()).orderByValue().equalTo(true);
 
         callback.onLoading();
-        fetchDataTaskFromFirebase(query, user.getUid(), false, new ArrayList<>(), callback);
+        fetchDataTaskFromFirebase(query, user.getUid(), callback);
     }
 
     /**
@@ -109,7 +109,7 @@ public class GroupRemoteDataSource {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
         Query query = databaseReference.child(user.getUid()).orderByValue().equalTo(false);
 
-        fetchDataTaskFromFirebase(query, user.getUid(), false, new ArrayList<>(), callback);
+        fetchDataTaskFromFirebase(query, user.getUid(), callback);
     }
 
     /**
@@ -137,6 +137,37 @@ public class GroupRemoteDataSource {
                     }
                 }
                 callback.onSuccess(popularItemList);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    /**
+     * 가입한 그룹이 있을 때 메인화면에 추천하는 모임. 인기 모임과 같은 기준이지만 이미 가입했거나 신청중인 그룹은 뺀다.
+     * 빠질 그룹 수만큼 더 읽어 추천이 모자라지 않게 한다.
+     */
+    public void getRecommendedGroupList(User user, int joinedCount, Callback callback) {
+        DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Groups");
+        Query query = databaseReference.orderByChild("memberCount").limitToLast(POPULAR_GROUP_LIMIT + joinedCount);
+
+        callback.onLoading();
+        query.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                List<Map.Entry<String, GroupItem>> groupItemList = new ArrayList<>();
+
+                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                    GroupItem value = snapshot.getValue(GroupItem.class);
+
+                    if (value != null && (value.getMembers() == null || !value.getMembers().containsKey(user.getUid()))) {
+                        groupItemList.add(0, new AbstractMap.SimpleEntry<>(snapshot.getKey(), value));
+                    }
+                }
+                callback.onSuccess(new ArrayList<>(groupItemList.subList(0, Math.min(POPULAR_GROUP_LIMIT, groupItemList.size()))));
             }
 
             @Override
@@ -240,124 +271,20 @@ public class GroupRemoteDataSource {
         }
     }
 
-    public void removeGroup(User user, boolean isAdmin, String key, Callback callback) {
-        final DatabaseReference userGroupListReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
-        final DatabaseReference articlesReference = FirebaseDatabase.getInstance().getReference("Articles");
-        final DatabaseReference groupsReference = FirebaseDatabase.getInstance().getReference("Groups");
-
-        if (isAdmin) {
-            // 그룹 노드를 통째로 읽어 멤버 목록과 커버 이미지를 한 번에 확보한다.
-            groupsReference.child(key).addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot groupSnapshot) {
-                    GroupItem groupItem = groupSnapshot.getValue(GroupItem.class);
-                    final String groupImage = groupItem != null ? groupItem.getImage() : null;
-
-                    for (DataSnapshot snapshot : groupSnapshot.child("members").getChildren()) {
-                        if (snapshot.getKey() != null) {
-                            userGroupListReference.child(snapshot.getKey()).child(key).removeValue();
-                        }
-                    }
-                    articlesReference.child(key).addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                            DatabaseReference replysReference = FirebaseDatabase.getInstance().getReference("Replys");
-                            List<String> articleImageList = new ArrayList<>();
-
-                            for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                                ArticleItem articleItem = snapshot.getValue(ArticleItem.class);
-
-                                if (snapshot.getKey() != null) {
-                                    replysReference.child(snapshot.getKey()).removeValue();
-                                }
-                                if (articleItem != null && articleItem.getImages() != null) {
-                                    articleImageList.addAll(articleItem.getImages());
-                                }
-                            }
-                            articlesReference.child(key).removeValue();
-                            groupsReference.child(key).removeValue();
-                            FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(key).removeValue();
-
-                            // 글과 그룹이 사라졌으니 참조를 잃은 이미지도 함께 정리한다.
-                            StorageCleaner.delete(articleImageList);
-                            StorageCleaner.delete(groupImage);
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError databaseError) {
-                            callback.onFailure(databaseError.toException());
-                        }
-                    });
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError databaseError) {
-                    callback.onFailure(databaseError.toException());
-                }
-            });
-        } else {
-            groupsReference.child(key).addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                    GroupItem groupItem = dataSnapshot.getValue(GroupItem.class);
-
-                    if (groupItem != null) {
-                        if (groupItem.getMembers() != null && groupItem.getMembers().containsKey(user.getUid())) {
-                            Map<String, Boolean> members = groupItem.getMembers();
-
-                            members.remove(user.getUid());
-                            groupItem.setMembers(members);
-                            groupItem.setMemberCount(members.size());
-                        }
-                    }
-                    groupsReference.child(key).setValue(groupItem);
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError databaseError) {
-                    callback.onFailure(databaseError.toException());
-                }
-            });
-            userGroupListReference.child(user.getUid()).child(key).removeValue();
-            FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(key).child(user.getUid()).removeValue();
-        }
-        callback.onSuccess(true);
-    }
-
     /**
-     * admin은 사용자마다 다른 값이라 Groups에 저장하지 않으므로(GroupItem 참고), 읽을 때 그룹을 만든 사람(authorUid)인지로 채운다.
+     * 폐쇄/탈퇴. 콜백을 받은 화면이 곧바로 목록을 다시 읽으므로, 삭제가 서버에 반영된 뒤에 성공을 알린다.
      */
-    private void fetchDataTaskFromFirebase(Query query, final String uid, final boolean isRecursion, List<Map.Entry<String, Object>> groupItemList, Callback callback) {
-        query.addListenerForSingleValueEvent(new ValueEventListener() {
+    public void removeGroup(User user, boolean isAdmin, String key, Callback callback) {
+        final DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+
+        callback.onLoading();
+        databaseReference.child("Groups").child(key).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                if (isRecursion) {
-                    try {
-                        String key = dataSnapshot.getKey();
-                        GroupItem value = dataSnapshot.getValue(GroupItem.class);
-
-                        if (value != null) {
-                            value.setAdmin(uid != null && uid.equals(value.getAuthorUid()));
-                            groupItemList.add(new AbstractMap.SimpleEntry<>(key, value));
-                        }
-                    } catch (Exception e) {
-                        callback.onFailure(e);
-                    } finally {
-                        callback.onSuccess(groupItemList);
-                    }
+            public void onDataChange(@NonNull DataSnapshot groupSnapshot) {
+                if (isAdmin) {
+                    closeGroup(user, key, groupSnapshot, callback);
                 } else {
-                    if (dataSnapshot.hasChildren()) {
-                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                            DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Groups");
-                            String key = snapshot.getKey();
-
-                            if (key != null) {
-                                fetchDataTaskFromFirebase(databaseReference.child(key), uid, true, groupItemList, callback);
-                            }
-                        }
-                    } else {
-                        callback.onSuccess(groupItemList);
-                    }
+                    leaveGroup(user, key, groupSnapshot, callback);
                 }
             }
 
@@ -368,16 +295,154 @@ public class GroupRemoteDataSource {
         });
     }
 
+    private void closeGroup(User user, String key, DataSnapshot groupSnapshot, Callback callback) {
+        final DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+
+        databaseReference.child("Articles").child(key).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                GroupItem groupItem = groupSnapshot.getValue(GroupItem.class);
+                List<String> articleImageList = new ArrayList<>();
+                Map<String, Object> childUpdates = new HashMap<>();
+
+                childUpdates.put("Groups/" + key, null);
+                childUpdates.put("Articles/" + key, null);
+                childUpdates.put("UserGroupList/" + user.getUid() + "/" + key, null);
+                for (DataSnapshot snapshot : groupSnapshot.child("members").getChildren()) {
+                    childUpdates.put("UserGroupList/" + snapshot.getKey() + "/" + key, null);
+                }
+                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                    ArticleItem articleItem = snapshot.getValue(ArticleItem.class);
+
+                    childUpdates.put("Replys/" + snapshot.getKey(), null);
+                    if (articleItem != null && articleItem.getImages() != null) {
+                        articleImageList.addAll(articleItem.getImages());
+                    }
+                }
+                databaseReference.updateChildren(childUpdates)
+                        .addOnSuccessListener(unused -> {
+                            // 글과 그룹이 사라졌으니 참조를 잃은 이미지도 함께 정리한다.
+                            StorageCleaner.delete(articleImageList);
+                            StorageCleaner.delete(groupItem != null ? groupItem.getImage() : null);
+                            callback.onSuccess(true);
+                        })
+                        .addOnFailureListener(callback::onFailure);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    private void leaveGroup(User user, String key, DataSnapshot groupSnapshot, Callback callback) {
+        GroupItem groupItem = groupSnapshot.getValue(GroupItem.class);
+        Map<String, Object> childUpdates = new HashMap<>();
+
+        childUpdates.put("UserGroupList/" + user.getUid() + "/" + key, null);
+        // 그룹을 통째로 다시 쓰지 않고 내 항목만 지워 다른 멤버의 기록을 건드리지 않는다
+        if (groupItem != null && groupItem.getMembers() != null && groupItem.getMembers().containsKey(user.getUid())) {
+            childUpdates.put("Groups/" + key + "/members/" + user.getUid(), null);
+            childUpdates.put("Groups/" + key + "/joinTimes/" + user.getUid(), null);
+            childUpdates.put("Groups/" + key + "/memberCount", groupItem.getMembers().size() - 1);
+        }
+        FirebaseDatabase.getInstance().getReference().updateChildren(childUpdates)
+                .addOnSuccessListener(unused -> callback.onSuccess(true))
+                .addOnFailureListener(callback::onFailure);
+    }
+
+    /**
+     * 내 그룹 키를 읽은 뒤 그룹 정보를 하나씩 조회하고, 모든 조회가 끝나면 한 번만 콜백한다.
+     * 응답이 도착한 순서와 무관하게 키 순서를 유지하고, 이미 삭제된 그룹은 건너뛴다. 하나도 읽지 못했을 때만 실패로 처리한다.
+     * admin은 사용자마다 다른 값이라 Groups에 저장하지 않으므로(GroupItem 참고), 읽을 때 그룹을 만든 사람(authorUid)인지로 채운다.
+     */
+    private void fetchDataTaskFromFirebase(Query query, final String uid, Callback callback) {
+        query.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                List<String> keyList = new ArrayList<>();
+
+                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                    keyList.add(snapshot.getKey());
+                }
+                fetchGroupList(keyList, uid, callback);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    private void fetchGroupList(List<String> keyList, String uid, Callback callback) {
+        if (!keyList.isEmpty()) {
+            DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Groups");
+            Map<String, GroupItem> groupItemMap = new HashMap<>();
+            AtomicInteger remaining = new AtomicInteger(keyList.size());
+
+            for (String key : keyList) {
+                databaseReference.child(key).addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                        Exception exception = null;
+
+                        try {
+                            GroupItem value = dataSnapshot.getValue(GroupItem.class);
+
+                            if (value != null) {
+                                value.setAdmin(uid != null && uid.equals(value.getAuthorUid()));
+                                groupItemMap.put(key, value);
+                            }
+                        } catch (Exception e) {
+                            Log.e("GroupRemoteDataSource", "그룹 형식 오류: " + key, e);
+                            exception = e;
+                        }
+                        complete(exception);
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError databaseError) {
+                        complete(databaseError.toException());
+                    }
+
+                    private void complete(Exception exception) {
+                        if (remaining.decrementAndGet() == 0) {
+                            if (groupItemMap.isEmpty() && exception != null) {
+                                callback.onFailure(exception);
+                            } else {
+                                List<Map.Entry<String, Object>> groupItemList = new ArrayList<>();
+
+                                for (String key : keyList) {
+                                    if (groupItemMap.containsKey(key)) {
+                                        groupItemList.add(new AbstractMap.SimpleEntry<>(key, groupItemMap.get(key)));
+                                    }
+                                }
+                                callback.onSuccess(groupItemList);
+                            }
+                        }
+                    }
+                });
+            }
+        } else {
+            callback.onSuccess(new ArrayList<Map.Entry<String, Object>>());
+        }
+    }
+
     private void insertGroupToFirebase(User user, String groupName, String description, String imageUrl, String type, Callback callback) {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+        long timestamp = System.currentTimeMillis();
         Map<String, Boolean> members = new HashMap<>();
+        Map<String, Long> joinTimes = new HashMap<>();
         GroupItem groupItem = new GroupItem();
         Map<String, Object> childUpdates = new HashMap<>();
         String key = databaseReference.push().getKey();
 
         members.put(user.getUid(), true);
+        joinTimes.put(user.getUid(), timestamp);
         groupItem.setId(key);
-        groupItem.setTimestamp(System.currentTimeMillis());
+        groupItem.setTimestamp(timestamp);
         groupItem.setAuthor(user.getName());
         groupItem.setAuthorUid(user.getUid());
         // 커버가 없으면 null로 두고 표시 단계의 placeholder에 맡긴다 (LMS의 기본 이미지 URL은 서버가 닫혀 로드되지 않는다)
@@ -386,10 +451,10 @@ public class GroupRemoteDataSource {
         groupItem.setDescription(description);
         groupItem.setJoinType(type);
         groupItem.setMembers(members);
+        groupItem.setJoinTimes(joinTimes);
         groupItem.setMemberCount(members.size());
         childUpdates.put("Groups/" + key, groupItem);
         childUpdates.put("UserGroupList/" + user.getUid() + "/" + key, true);
-        childUpdates.put(UserRemoteDataSource.JOIN_TIMES + "/" + key + "/" + user.getUid(), ServerValue.TIMESTAMP);
         databaseReference.updateChildren(childUpdates);
         callback.onSuccess(new AbstractMap.SimpleEntry<>(key, groupItem));
     }
@@ -408,16 +473,19 @@ public class GroupRemoteDataSource {
                     final String oldImage = groupItem.getImage();
                     final String newImage = newGroupItem.getImage();
 
-                    groupItem.setName(newGroupItem.getName());
-                    groupItem.setDescription(newGroupItem.getDescription());
-                    groupItem.setJoinType(newGroupItem.getJoinType());
+                    // 그 사이 일어난 가입/탈퇴를 되돌리지 않도록 바뀐 항목만 갱신한다
+                    Map<String, Object> childUpdates = new HashMap<>();
+
+                    childUpdates.put("name", newGroupItem.getName());
+                    childUpdates.put("description", newGroupItem.getDescription());
+                    childUpdates.put("joinType", newGroupItem.getJoinType());
                     // 커버를 새로 고른 경우에만 교체하고, 아니면 기존 이미지를 유지한다
                     if (newImage != null) {
-                        groupItem.setImage(newImage);
+                        childUpdates.put("image", newImage);
                     } else {
                         newGroupItem.setImage(oldImage);
                     }
-                    query.getRef().setValue(groupItem, (error, reference) -> {
+                    query.getRef().updateChildren(childUpdates, (error, reference) -> {
                         // 갱신이 반영된 뒤에만 이전 커버를 정리한다.
                         if (error == null && newImage != null && !newImage.equals(oldImage)) {
                             StorageCleaner.delete(oldImage);

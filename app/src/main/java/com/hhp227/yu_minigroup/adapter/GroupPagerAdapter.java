@@ -13,8 +13,11 @@ import java.util.List;
 public class GroupPagerAdapter extends PagerAdapter {
     private final List<GroupItem> mGroupItemList;
 
-    public GroupPagerAdapter(List<GroupItem> groupItemList) {
+    private final OnItemClickListener mOnItemClickListener;
+
+    public GroupPagerAdapter(List<GroupItem> groupItemList, OnItemClickListener onItemClickListener) {
         this.mGroupItemList = groupItemList;
+        this.mOnItemClickListener = onItemClickListener;
     }
 
     @NonNull
@@ -24,6 +27,9 @@ public class GroupPagerAdapter extends PagerAdapter {
 
         binding.setGroupItem(mGroupItemList.get(position));
         binding.executePendingBindings();
+        if (mOnItemClickListener != null) {
+            binding.rlGroup.setOnClickListener(v -> mOnItemClickListener.onItemClick(position));
+        }
         container.addView(binding.getRoot());
         return binding.getRoot();
     }
@@ -41,5 +47,9 @@ public class GroupPagerAdapter extends PagerAdapter {
     @Override
     public void destroyItem(ViewGroup container, int position, @NonNull Object object) {
         container.removeView((View) object);
+    }
+
+    public interface OnItemClickListener {
+        void onItemClick(int position);
     }
 }

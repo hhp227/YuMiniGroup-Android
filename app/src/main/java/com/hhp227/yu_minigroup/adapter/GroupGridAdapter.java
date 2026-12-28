@@ -5,6 +5,7 @@ import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager.widget.ViewPager;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
@@ -14,7 +15,9 @@ import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.LoadAdError;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.*;
+import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.dto.GroupItem;
+import com.hhp227.yu_minigroup.dto.RecentArticleItem;
 import com.hhp227.yu_minigroup.helper.ui.loopviewpager.LoopViewPager;
 
 import java.util.*;
@@ -33,11 +36,25 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
 
     public static final int TYPE_VIEW_PAGER = 4;
 
+    public static final int TYPE_FEED = 5;
+
+    public static final int TYPE_RECOMMEND = 6;
+
+    private static final String KEY_FEED = "새로운 소식", KEY_RECOMMEND = "추천 모임";
+
     private final List<Map.Entry<String, Object>> mCurrentList = new ArrayList<>();
 
     private final List<GroupItem> mPopularGroupItemList = new ArrayList<>();
 
     private BiConsumer<View, Integer> mOnItemClickListener;
+
+    private OnRecentArticleClickListener mOnRecentArticleClickListener;
+
+    private OnRecommendGroupClickListener mOnRecommendGroupClickListener;
+
+    private List<RecentArticleItem> mRecentArticleItemList;
+
+    private List<Map.Entry<String, GroupItem>> mRecommendedGroupItemList;
 
     private LoopViewPager mLoopViewPager;
 
@@ -59,6 +76,10 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
                 return new BannerHolder(GroupGridNoItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
             case TYPE_VIEW_PAGER:
                 return new ViewPagerHolder(GroupGridViewPagerBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+            case TYPE_FEED:
+                return new FeedHolder(GroupGridFeedBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+            case TYPE_RECOMMEND:
+                return new RecommendHolder(GroupGridRecommendBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
         }
         throw new NullPointerException();
     }
@@ -80,6 +101,10 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
             ((BannerHolder) holder).bind();
         } else if (holder instanceof ViewPagerHolder) {
             ((ViewPagerHolder) holder).bind((List<GroupItem>) mCurrentList.get(position).getValue());
+        } else if (holder instanceof FeedHolder) {
+            ((FeedHolder) holder).bind(mRecentArticleItemList);
+        } else if (holder instanceof RecommendHolder) {
+            ((RecommendHolder) holder).bind(mRecommendedGroupItemList);
         }
     }
 
@@ -95,6 +120,8 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
                 : mCurrentList.get(position).getValue() instanceof String && mCurrentList.get(position).getValue().equals("광고") ? TYPE_AD
                 : mCurrentList.get(position).getValue() instanceof String && mCurrentList.get(position).getValue().equals("없음") ? TYPE_BANNER
                 : mCurrentList.get(position).getValue() instanceof List ? TYPE_VIEW_PAGER
+                : KEY_FEED.equals(mCurrentList.get(position).getValue()) ? TYPE_FEED
+                : KEY_RECOMMEND.equals(mCurrentList.get(position).getValue()) ? TYPE_RECOMMEND
                 : -1;
     }
 
@@ -128,6 +155,26 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         notifyDataSetChanged();
     }
 
+    public void submitRecentArticleList(List<RecentArticleItem> recentArticleItemList) {
+        mRecentArticleItemList = recentArticleItemList;
+        notifySectionChanged(KEY_FEED);
+    }
+
+    public void submitRecommendedGroupList(List<Map.Entry<String, GroupItem>> groupItemList) {
+        mRecommendedGroupItemList = groupItemList;
+        notifySectionChanged(KEY_RECOMMEND);
+    }
+
+    // 전체를 갱신하면 광고까지 다시 불러오므로 해당 섹션만 갱신한다
+    private void notifySectionChanged(String key) {
+        for (int i = 0; i < mCurrentList.size(); i++) {
+            if (key.equals(mCurrentList.get(i).getKey())) {
+                notifyItemChanged(i);
+                break;
+            }
+        }
+    }
+
     private TextView getAdText(Context context) {
         TextView adText = new TextView(context);
 
@@ -149,6 +196,8 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
             if (mCurrentList.size() % 2 == 0) {
                 mCurrentList.add(new AbstractMap.SimpleEntry<>("광고", "광고"));
             }
+            mCurrentList.add(new AbstractMap.SimpleEntry<>(KEY_FEED, KEY_FEED));
+            mCurrentList.add(new AbstractMap.SimpleEntry<>(KEY_RECOMMEND, KEY_RECOMMEND));
         } else {
             mCurrentList.add(new AbstractMap.SimpleEntry<>("없음", "없음"));
             headerMap.put("text", "인기 모임");
@@ -159,6 +208,14 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
 
     public void setOnItemClickListener(BiConsumer<View, Integer> onItemClickListener) {
         this.mOnItemClickListener = onItemClickListener;
+    }
+
+    public void setOnRecentArticleClickListener(OnRecentArticleClickListener onRecentArticleClickListener) {
+        this.mOnRecentArticleClickListener = onRecentArticleClickListener;
+    }
+
+    public void setOnRecommendGroupClickListener(OnRecommendGroupClickListener onRecommendGroupClickListener) {
+        this.mOnRecommendGroupClickListener = onRecommendGroupClickListener;
     }
 
     public void setOnClickListener(View.OnClickListener onClickListener) {
@@ -202,24 +259,6 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
             mBinding.rlGroup.setOnClickListener(v -> {
                 if (mOnItemClickListener != null)
                     mOnItemClickListener.accept(v, getAdapterPosition());
-            });
-            mBinding.ivMore.setOnClickListener(v -> {
-                PopupMenu popupMenu = new PopupMenu(itemView.getContext(), v);
-                MenuInflater inflater = popupMenu.getMenuInflater();
-
-                inflater.inflate(R.menu.menu_group, popupMenu.getMenu());
-                popupMenu.setOnMenuItemClickListener(item -> {
-                    switch (item.getItemId()) {
-                        case R.id.action_group_menu1:
-                            Toast.makeText(itemView.getContext(), "테스트1", Toast.LENGTH_LONG).show();
-                            return true;
-                        case R.id.action_group_menu2:
-                            Toast.makeText(itemView.getContext(), "테스트2", Toast.LENGTH_LONG).show();
-                            return true;
-                    }
-                    return false;
-                });
-                popupMenu.show();
             });
         }
 
@@ -291,6 +330,28 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         }
     }
 
+    /**
+     * 인기 모임과 추천 모임이 같은 모양의 카드 페이저를 쓴다.
+     */
+    private static void setupGroupPager(ViewPager viewPager, List<GroupItem> groupItemList, GroupPagerAdapter.OnItemClickListener onItemClickListener) {
+        final int margin = 120;
+        final GroupPagerAdapter groupPagerAdapter = new GroupPagerAdapter(groupItemList, onItemClickListener);
+
+        viewPager.setAdapter(groupPagerAdapter);
+        viewPager.setClipToPadding(false);
+        viewPager.setPadding(margin, 0, margin, 0);
+        viewPager.setPageTransformer(false, (page, position) -> {
+            if (viewPager.getCurrentItem() == 0) {
+                page.setTranslationX(-(margin * 3) / 4);
+            } else if (viewPager.getCurrentItem() == groupPagerAdapter.getCount() - 1) {
+                page.setTranslationX(margin * 3 / 4);
+            } else {
+                page.setTranslationX(-((margin / 2) + (margin / 8)));
+            }
+        });
+        viewPager.setPageMargin(margin / 4);
+    }
+
     public static class ViewPagerHolder extends RecyclerView.ViewHolder {
         private final GroupGridViewPagerBinding mBinding;
 
@@ -300,23 +361,89 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         }
 
         public void bind(List<GroupItem> groupItemList) {
-            final int margin = 120;
-            GroupPagerAdapter groupPagerAdapter = new GroupPagerAdapter(groupItemList);
-
-            mBinding.viewPager.setAdapter(groupPagerAdapter);
-            mBinding.viewPager.setClipToPadding(false);
-            mBinding.viewPager.setPadding(margin, 0, margin, 0);
-            mBinding.viewPager.setPageTransformer(false, (page, pos) -> {
-                if (mBinding.viewPager.getCurrentItem() == 0) {
-                    page.setTranslationX(-(margin * 3) / 4);
-                } else if (mBinding.viewPager.getCurrentItem() == groupPagerAdapter.getCount() - 1) {
-                    page.setTranslationX(margin * 3 / 4);
-                } else {
-                    page.setTranslationX(-((margin / 2) + (margin / 8)));
-                }
-            });
-            mBinding.viewPager.setPageMargin(margin / 4);
+            setupGroupPager(mBinding.viewPager, groupItemList, null);
             mBinding.pbGroup.setVisibility(View.GONE);
         }
+    }
+
+    public class FeedHolder extends RecyclerView.ViewHolder {
+        private final GroupGridFeedBinding mBinding;
+
+        FeedHolder(GroupGridFeedBinding binding) {
+            super(binding.getRoot());
+            this.mBinding = binding;
+        }
+
+        private void bind(List<RecentArticleItem> recentArticleItemList) {
+            boolean isVisible = recentArticleItemList != null && !recentArticleItemList.isEmpty();
+
+            mBinding.llSection.setVisibility(isVisible ? View.VISIBLE : View.GONE);
+            mBinding.llArticle.removeAllViews();
+            if (isVisible) {
+                for (int i = 0; i < recentArticleItemList.size(); i++) {
+                    RecentArticleItem item = recentArticleItemList.get(i);
+                    RecentArticleItemBinding binding = RecentArticleItemBinding.inflate(LayoutInflater.from(itemView.getContext()), mBinding.llArticle, true);
+                    Object thumbnail = getThumbnail(item.getArticle());
+
+                    binding.setItem(item);
+                    binding.setLast(i == recentArticleItemList.size() - 1);
+                    binding.executePendingBindings();
+                    if (thumbnail != null) {
+                        binding.ivThumbnail.setVisibility(View.VISIBLE);
+                        BindingAdapters.bindImage(binding.ivThumbnail, thumbnail);
+                    }
+                    binding.getRoot().setOnClickListener(v -> {
+                        if (mOnRecentArticleClickListener != null) {
+                            mOnRecentArticleClickListener.onRecentArticleClick(item);
+                        }
+                    });
+                }
+            }
+        }
+
+        // 게시글 목록과 같이 유튜브 썸네일을 첫 이미지보다 우선한다
+        private Object getThumbnail(ArticleItem articleItem) {
+            return articleItem.getYoutube() != null ? articleItem.getYoutube()
+                    : articleItem.getImages() != null && !articleItem.getImages().isEmpty() ? articleItem.getImages().get(0)
+                    : null;
+        }
+    }
+
+    public class RecommendHolder extends RecyclerView.ViewHolder {
+        private final GroupGridRecommendBinding mBinding;
+
+        RecommendHolder(GroupGridRecommendBinding binding) {
+            super(binding.getRoot());
+            this.mBinding = binding;
+        }
+
+        private void bind(List<Map.Entry<String, GroupItem>> groupItemList) {
+            boolean isVisible = groupItemList != null && !groupItemList.isEmpty();
+
+            mBinding.llSection.setVisibility(isVisible ? View.VISIBLE : View.GONE);
+            if (isVisible) {
+                mBinding.tvRecommendMore.setOnClickListener(mOnClickListener);
+                List<GroupItem> recommendItemList = new ArrayList<>();
+
+                for (Map.Entry<String, GroupItem> entry : groupItemList) {
+                    recommendItemList.add(entry.getValue());
+                }
+                setupGroupPager(mBinding.vpRecommend, recommendItemList, position -> {
+                    if (mOnRecommendGroupClickListener != null) {
+                        Map.Entry<String, GroupItem> entry = groupItemList.get(position);
+
+                        mOnRecommendGroupClickListener.onRecommendGroupClick(entry.getKey(), entry.getValue());
+                    }
+                });
+            }
+        }
+    }
+
+    public interface OnRecentArticleClickListener {
+        void onRecentArticleClick(RecentArticleItem item);
+    }
+
+    public interface OnRecommendGroupClickListener {
+        void onRecommendGroupClick(String key, GroupItem groupItem);
     }
 }

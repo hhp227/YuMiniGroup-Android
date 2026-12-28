@@ -279,7 +279,8 @@ public class BindingAdapters {
             });
             youtubeContainer.addView(youTubePlayerView);
             youtubeContainer.setPadding(0, 0, 0, 30);
-            view.addView(youtubeContainer, youTubeItem.position);
+            // 수정하면서 이미지를 빼면 저장된 위치가 이미지 수를 넘을 수 있다. -1은 맨 뒤를 뜻한다
+            view.addView(youtubeContainer, youTubeItem.position > view.getChildCount() ? -1 : youTubeItem.position);
         }
     }
 

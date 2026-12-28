@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseException;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
@@ -17,6 +18,8 @@ import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
+import com.hhp227.yu_minigroup.dto.GroupItem;
+import com.hhp227.yu_minigroup.dto.RecentArticleItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.helper.Callback;
@@ -25,6 +28,7 @@ import com.hhp227.yu_minigroup.helper.StorageCleaner;
 import java.io.ByteArrayOutputStream;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +83,7 @@ public class ArticleRemoteDataSource {
                     mStopRequestMore = true;
                 }
                 mLastKey = newLastKey; // 다음 페이지 요청을 위해 키 업데이트
-                fetchReplyCounts(articleItemList, callback);
+                fetchReplyCounts(articleItemList, () -> callback.onSuccess(articleItemList));
             }
 
             @Override
@@ -91,12 +95,73 @@ public class ArticleRemoteDataSource {
     }
 
     /**
-     * 댓글 수는 Articles에 저장되지 않으므로(LMS가 내려주던 값) Replys/{articleKey}의 자식 수로 센다.
-     * 모든 글의 조회가 끝난 뒤 한 번만 콜백하고, 조회에 실패한 글은 replyCount를 비워 "댓글"로만 보이게 한다.
+     * 가입한 그룹들의 최근 글을 모아 최신순으로 limit개만 돌려준다.
+     * 최신 글이 한 그룹에 몰려 있을 수 있으므로 그룹마다 limit개씩 읽는다.
+     * 모든 그룹의 조회가 끝난 뒤 한 번만 콜백하고, 일부 그룹만 실패하면 읽은 만큼 보여준다.
      */
-    private void fetchReplyCounts(List<Map.Entry<String, ArticleItem>> articleItemList, Callback callback) {
+    public void getRecentArticleList(List<Map.Entry<String, Object>> groupItemList, int limit, Callback callback) {
+        callback.onLoading();
+        if (!groupItemList.isEmpty()) {
+            DatabaseReference articlesReference = FirebaseDatabase.getInstance().getReference("Articles");
+            List<RecentArticleItem> recentArticleItemList = new ArrayList<>();
+            AtomicInteger remaining = new AtomicInteger(groupItemList.size());
+            AtomicInteger failed = new AtomicInteger();
+
+            for (Map.Entry<String, Object> entry : groupItemList) {
+                articlesReference.child(entry.getKey()).orderByKey().limitToLast(limit).addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                            try {
+                                ArticleItem value = snapshot.getValue(ArticleItem.class);
+
+                                if (value != null) {
+                                    recentArticleItemList.add(new RecentArticleItem(entry.getKey(), (GroupItem) entry.getValue(), snapshot.getKey(), value));
+                                }
+                            } catch (DatabaseException e) {
+                                Log.e("파이어베이스", "게시글 형식 오류: " + snapshot.getKey(), e); // 글 하나 때문에 첫 화면이 죽지 않도록 건너뛴다
+                            }
+                        }
+                        complete(null);
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError databaseError) {
+                        failed.incrementAndGet();
+                        complete(databaseError);
+                    }
+
+                    private void complete(DatabaseError databaseError) {
+                        if (remaining.decrementAndGet() == 0) {
+                            if (failed.get() == groupItemList.size() && databaseError != null) {
+                                callback.onFailure(databaseError.toException());
+                            } else {
+                                Collections.sort(recentArticleItemList, (o1, o2) -> Long.compare(o2.getArticle().getTimestamp(), o1.getArticle().getTimestamp()));
+                                // 댓글 수는 화면에 보일 글만 센다
+                                List<RecentArticleItem> latestItemList = new ArrayList<>(recentArticleItemList.subList(0, Math.min(limit, recentArticleItemList.size())));
+                                List<Map.Entry<String, ArticleItem>> articleItemList = new ArrayList<>();
+
+                                for (RecentArticleItem item : latestItemList) {
+                                    articleItemList.add(new AbstractMap.SimpleEntry<>(item.getArticleKey(), item.getArticle()));
+                                }
+                                fetchReplyCounts(articleItemList, () -> callback.onSuccess(latestItemList));
+                            }
+                        }
+                    }
+                });
+            }
+        } else {
+            callback.onSuccess(new ArrayList<RecentArticleItem>());
+        }
+    }
+
+    /**
+     * 댓글 수는 Articles에 저장되지 않으므로(LMS가 내려주던 값) Replys/{articleKey}의 자식 수로 센다.
+     * 모든 글의 조회가 끝난 뒤 한 번만 onComplete를 부르고, 조회에 실패한 글은 replyCount를 비워 "댓글"로만 보이게 한다.
+     */
+    private void fetchReplyCounts(List<Map.Entry<String, ArticleItem>> articleItemList, Runnable onComplete) {
         if (articleItemList.isEmpty()) {
-            callback.onSuccess(articleItemList);
+            onComplete.run();
             return;
         }
         DatabaseReference replysReference = FirebaseDatabase.getInstance().getReference("Replys");
@@ -118,7 +183,7 @@ public class ArticleRemoteDataSource {
 
                 private void complete() {
                     if (remaining.decrementAndGet() == 0) {
-                        callback.onSuccess(articleItemList);
+                        onComplete.run();
                     }
                 }
             });

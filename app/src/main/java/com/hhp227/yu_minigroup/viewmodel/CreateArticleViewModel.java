@@ -57,8 +57,13 @@ public class CreateArticleViewModel extends ViewModel {
                 if (mImageList != null && !mImageList.isEmpty()) {
                     addAll(mImageList);
                 }
-                if (youTubeItem != null && youTubeItem.position > -1) {
-                    add(youTubeItem.position + 1, youTubeItem);
+                if (youTubeItem != null) {
+                    // position은 영상 앞에 놓인 이미지 수 (맨 앞은 제목/본문). 값이 없거나(-1) 이미지 수를 넘으면 맨 뒤에 둔다
+                    if (youTubeItem.position > -1 && youTubeItem.position + 1 <= size()) {
+                        add(youTubeItem.position + 1, youTubeItem);
+                    } else {
+                        add(youTubeItem);
+                    }
                 }
             }
         });
@@ -278,6 +283,7 @@ public class CreateArticleViewModel extends ViewModel {
         } else if (contentList.get(position) instanceof YouTubeItem) {
             YouTubeItem youTubeItem = (YouTubeItem) contentList.get(position);
 
+            youTubeItem.position = mImageList.size(); // 앞에서부터 처리하므로 지금까지 담긴 이미지 수가 곧 영상의 위치다
             uploadProcess(spannableTitle, spannableContent, contentList, position, youTubeItem.videoId, true);
         }
     }

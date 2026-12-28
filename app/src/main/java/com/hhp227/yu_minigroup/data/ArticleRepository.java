@@ -8,9 +8,17 @@ import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.helper.Callback;
 
 import java.util.List;
+import java.util.Map;
 
 public class ArticleRepository {
     private final ArticleRemoteDataSource mArticleRemoteDataSource;
+
+    /**
+     * 그룹 하나에 묶이지 않는 조회(getRecentArticleList) 전용. 나머지 메서드는 그룹을 지정해 만든 객체로 호출해야 한다.
+     */
+    public ArticleRepository() {
+        this(null, null);
+    }
 
     public ArticleRepository(String groupId, String key) {
         this.mArticleRemoteDataSource = new ArticleRemoteDataSource(groupId, key);
@@ -26,6 +34,10 @@ public class ArticleRepository {
 
     public void getArticleList(String cookie, int limit, Callback callback) {
         mArticleRemoteDataSource.getArticleList(cookie, limit, callback);
+    }
+
+    public void getRecentArticleList(List<Map.Entry<String, Object>> groupItemList, int limit, Callback callback) {
+        mArticleRemoteDataSource.getRecentArticleList(groupItemList, limit, callback);
     }
 
     public void getArticleData(String articleKey, Callback callback) {

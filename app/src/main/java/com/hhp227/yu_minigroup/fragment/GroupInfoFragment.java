@@ -24,6 +24,8 @@ import com.hhp227.yu_minigroup.databinding.FragmentGroupInfoBinding;
 import com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel;
 
 public class GroupInfoFragment extends DialogFragment {
+    public static final String REQUEST_JOIN = "request_join";
+
     private FragmentGroupInfoBinding mBinding;
 
     private GroupInfoViewModel mViewModel;
@@ -72,6 +74,12 @@ public class GroupInfoFragment extends DialogFragment {
         mViewModel.getType().observe(getViewLifecycleOwner(), type -> {
             switch (type) {
                 case TYPE_REQUEST:
+                    // 메인화면의 추천 모임에서 신청하면 화면을 닫지 않고 목록만 갱신하게 한다
+                    if (getActivity() instanceof MainActivity) {
+                        getParentFragmentManager().setFragmentResult(REQUEST_JOIN, Bundle.EMPTY);
+                        dismiss();
+                        break;
+                    }
                     Intent intent = new Intent(getContext(), MainActivity.class);
 
                     if (getActivity() != null) {

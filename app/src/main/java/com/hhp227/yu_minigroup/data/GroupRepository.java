@@ -36,6 +36,10 @@ public class GroupRepository {
         mGroupRemoteDataSource.getPopularGroupList(cookie, callback);
     }
 
+    public void getRecommendedGroupList(User user, int joinedCount, Callback callback) {
+        mGroupRemoteDataSource.getRecommendedGroupList(user, joinedCount, callback);
+    }
+
     public void getGroup(String groupKey, Callback callback) {
         mGroupRemoteDataSource.getGroup(groupKey, callback);
     }

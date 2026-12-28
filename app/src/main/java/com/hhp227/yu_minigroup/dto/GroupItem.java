@@ -11,6 +11,8 @@ public class GroupItem {
     private String id, author, authorUid, image, name, info, description, joinType;
     private Map<String, Boolean> members;
 
+    private Map<String, Long> joinTimes;
+
     public GroupItem() {
     }
 
@@ -116,6 +118,15 @@ public class GroupItem {
 
     public void setMembers(Map<String, Boolean> members) {
         this.members = members;
+    }
+
+    // 멤버별 가입(승인 대기 중이면 신청) 시각
+    public Map<String, Long> getJoinTimes() {
+        return joinTimes;
+    }
+
+    public void setJoinTimes(Map<String, Long> joinTimes) {
+        this.joinTimes = joinTimes;
     }
 
     public int getMemberCount() {

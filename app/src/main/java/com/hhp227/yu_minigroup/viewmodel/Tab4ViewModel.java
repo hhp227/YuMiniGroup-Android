@@ -69,24 +69,27 @@ public class Tab4ViewModel extends ViewModel {
     }
 
     public void deleteGroup() {
-        mGroupRepository.removeGroup(getUser(), mIsAdmin, mKey, new Callback() {
-            @Override
-            public <T> void onSuccess(T data) {
-                setLoading(false);
-                setSuccess((Boolean) data);
-                setMessage("소모임 " + (mIsAdmin ? "폐쇄" : "탈퇴") + " 완료");
-            }
+        // 처리가 끝날 때까지 화면이 남아 있으므로 중복 요청을 막는다
+        if (!Boolean.TRUE.equals(isLoading().getValue())) {
+            mGroupRepository.removeGroup(getUser(), mIsAdmin, mKey, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    setLoading(false);
+                    setSuccess((Boolean) data);
+                    setMessage("소모임 " + (mIsAdmin ? "폐쇄" : "탈퇴") + " 완료");
+                }
 
-            @Override
-            public void onFailure(Throwable throwable) {
-                setLoading(false);
-                setMessage(throwable.getMessage());
-            }
+                @Override
+                public void onFailure(Throwable throwable) {
+                    setLoading(false);
+                    setMessage(throwable.getMessage());
+                }
 
-            @Override
-            public void onLoading() {
-                setLoading(true);
-            }
-        });
+                @Override
+                public void onLoading() {
+                    setLoading(true);
+                }
+            });
+        }
     }
 }

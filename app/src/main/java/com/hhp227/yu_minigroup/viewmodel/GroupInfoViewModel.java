@@ -15,7 +15,6 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 import com.hhp227.yu_minigroup.app.AppController;
-import com.hhp227.yu_minigroup.data.remote.UserRemoteDataSource;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
@@ -111,7 +110,7 @@ public class GroupInfoViewModel extends ViewModel {
                 childUpdates.put("UserGroupList/" + uid + "/" + mKey, isApproved);
                 if (!isJoined) {
                     // 자동가입이면 가입 시각, 승인제면 신청 시각 (승인할 때 다시 갱신된다)
-                    childUpdates.put(UserRemoteDataSource.JOIN_TIMES + "/" + mKey + "/" + uid, ServerValue.TIMESTAMP);
+                    childUpdates.put("Groups/" + mKey + "/joinTimes/" + uid, ServerValue.TIMESTAMP);
                 }
                 databaseReference.updateChildren(childUpdates)
                         .addOnSuccessListener(unused -> {
@@ -135,28 +134,36 @@ public class GroupInfoViewModel extends ViewModel {
         });
     }
 
+    /**
+     * 신청할 때와 같이 내 항목만 지운다. 그룹이 이미 폐쇄되었더라도 내 목록에 남은 기록은 정리한다.
+     */
     private void deleteUserInGroupFromFirebase() {
-        DatabaseReference userGroupListReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
-        final DatabaseReference groupsReference = FirebaseDatabase.getInstance().getReference("Groups");
+        final DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+        final String uid = mPreferenceManager.getUser().getUid();
 
-        groupsReference.child(mKey).addListenerForSingleValueEvent(new ValueEventListener() {
+        databaseReference.child("Groups").child(mKey).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
                 GroupItem groupItem = dataSnapshot.getValue(GroupItem.class);
+                Map<String, Object> childUpdates = new HashMap<>();
 
-                if (groupItem != null) {
-                    if (groupItem.getMembers() != null && groupItem.getMembers().containsKey(mPreferenceManager.getUser().getUid())) {
-                        Map<String, Boolean> members = groupItem.getMembers();
-
-                        members.remove(mPreferenceManager.getUser().getUid());
-                        groupItem.setMembers(members);
-                        groupItem.setMemberCount(members.size());
-                    }
+                childUpdates.put("UserGroupList/" + uid + "/" + mKey, null);
+                if (groupItem != null && groupItem.getMembers() != null && groupItem.getMembers().containsKey(uid)) {
+                    childUpdates.put("Groups/" + mKey + "/members/" + uid, null);
+                    childUpdates.put("Groups/" + mKey + "/joinTimes/" + uid, null);
+                    childUpdates.put("Groups/" + mKey + "/memberCount", groupItem.getMembers().size() - 1);
                 }
-                groupsReference.child(mKey).setValue(groupItem);
-                setLoading(false);
-                setType(TYPE_CANCEL);
-                setMessage("신청취소");
+                databaseReference.updateChildren(childUpdates)
+                        .addOnSuccessListener(unused -> {
+                            setLoading(false);
+                            setType(TYPE_CANCEL);
+                            setMessage("신청취소");
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "신청취소 실패", e);
+                            setLoading(false);
+                            setMessage(e.getMessage());
+                        });
             }
 
             @Override
@@ -166,11 +173,5 @@ public class GroupInfoViewModel extends ViewModel {
                 setMessage(databaseError.getMessage());
             }
         });
-        userGroupListReference.child(mPreferenceManager.getUser().getUid()).child(mKey).removeValue();
-        joinTimeReference().removeValue();
-    }
-
-    private DatabaseReference joinTimeReference() {
-        return FirebaseDatabase.getInstance().getReference(UserRemoteDataSource.JOIN_TIMES).child(mKey).child(mPreferenceManager.getUser().getUid());
     }
 }

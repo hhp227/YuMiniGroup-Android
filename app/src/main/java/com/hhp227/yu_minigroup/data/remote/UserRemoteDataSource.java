@@ -15,14 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
 public class UserRemoteDataSource {
-    /**
-     * 그룹별 멤버 가입 시각 (GroupJoinTimes/{groupKey}/{uid} = 서버 타임스탬프).
-     * Groups/{key}는 여러 곳에서 GroupItem으로 통째로 setValue하므로 그 안에 두면 지워져서 별도 노드에 둔다.
-     */
-    public static final String JOIN_TIMES = "GroupJoinTimes";
     private String mGroupKey;
 
     private String mLastKey = null; // 마지막으로 가져온 데이터의 키
@@ -50,13 +44,25 @@ public class UserRemoteDataSource {
                 String authorUid = dataSnapshot.child("authorUid").getValue(String.class);
                 Long groupTimestamp = dataSnapshot.child("timestamp").getValue(Long.class);
                 Map<String, Boolean> members = new LinkedHashMap<>();
+                Map<String, Long> joinTimes = new HashMap<>();
 
                 for (DataSnapshot snapshot : dataSnapshot.child("members").getChildren()) {
                     if (snapshot.getKey() != null) {
                         members.put(snapshot.getKey(), Boolean.TRUE.equals(snapshot.getValue(Boolean.class)));
                     }
                 }
-                fetchJoinTimes(groupKey, authorUid, groupTimestamp, joinTimes -> fetchManagedMembers(members, authorUid, joinTimes, callback));
+                for (DataSnapshot snapshot : dataSnapshot.child("joinTimes").getChildren()) {
+                    Long joinTime = snapshot.getValue(Long.class);
+
+                    if (snapshot.getKey() != null && joinTime != null) {
+                        joinTimes.put(snapshot.getKey(), joinTime);
+                    }
+                }
+                // 가입 시각을 기록하기 전에 만든 그룹이면 그룹을 만든 사람만 그룹 생성 시각으로 대신한다
+                if (authorUid != null && groupTimestamp != null && !joinTimes.containsKey(authorUid)) {
+                    joinTimes.put(authorUid, groupTimestamp);
+                }
+                fetchManagedMembers(members, authorUid, joinTimes, callback);
             }
 
             @Override
@@ -130,7 +136,7 @@ public class UserRemoteDataSource {
             {
                 put("Groups/" + groupKey + "/members/" + uid, true);
                 put("UserGroupList/" + uid + "/" + groupKey, true);
-                put(JOIN_TIMES + "/" + groupKey + "/" + uid, ServerValue.TIMESTAMP); // 신청 시각을 승인(실제 가입) 시각으로 갱신
+                put("Groups/" + groupKey + "/joinTimes/" + uid, ServerValue.TIMESTAMP); // 신청 시각을 승인(실제 가입) 시각으로 갱신
             }
         };
 
@@ -145,7 +151,7 @@ public class UserRemoteDataSource {
             {
                 put("Groups/" + groupKey + "/members/" + uid, null);
                 put("UserGroupList/" + uid + "/" + groupKey, null);
-                put(JOIN_TIMES + "/" + groupKey + "/" + uid, null);
+                put("Groups/" + groupKey + "/joinTimes/" + uid, null);
                 put("Groups/" + groupKey + "/memberCount", ServerValue.increment(-1));
             }
         };
@@ -183,42 +189,6 @@ public class UserRemoteDataSource {
      * 회원관리 화면용 — 이름과 함께 이메일(학과 칸)과 구분(관리자/가입대기/회원)을 채운다.
      * 관리자, 가입대기, 회원 순으로 두고 같은 구분 안에서는 이름순.
      */
-    /**
-     * GroupJoinTimes/{groupKey}/{uid}에 기록된 가입(대기 중이면 신청) 시각을 읽는다.
-     * 이 기록이 생기기 전에 가입한 멤버는 값이 없으므로, 그룹을 만든 사람만 그룹 생성 시각으로 대신한다.
-     * 읽기에 실패해도 회원 목록은 보여야 하므로 빈 맵으로 넘어간다.
-     */
-    private void fetchJoinTimes(String groupKey, String authorUid, Long groupTimestamp, Consumer<Map<String, Long>> onResult) {
-        FirebaseDatabase.getInstance().getReference(JOIN_TIMES).child(groupKey).addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                Map<String, Long> joinTimes = new HashMap<>();
-
-                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                    Long joinTime = snapshot.getValue(Long.class);
-
-                    if (snapshot.getKey() != null && joinTime != null) {
-                        joinTimes.put(snapshot.getKey(), joinTime);
-                    }
-                }
-                complete(joinTimes);
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-                Log.e("파이어베이스", databaseError.getMessage());
-                complete(new HashMap<>());
-            }
-
-            private void complete(Map<String, Long> joinTimes) {
-                if (authorUid != null && groupTimestamp != null && !joinTimes.containsKey(authorUid)) {
-                    joinTimes.put(authorUid, groupTimestamp);
-                }
-                onResult.accept(joinTimes);
-            }
-        });
-    }
-
     private void fetchManagedMembers(Map<String, Boolean> members, String authorUid, Map<String, Long> joinTimes, Callback callback) {
         List<String> uidList = new ArrayList<>(members.keySet());
 
