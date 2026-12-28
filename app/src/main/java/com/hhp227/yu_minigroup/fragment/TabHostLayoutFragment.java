@@ -23,6 +23,7 @@ import com.bumptech.glide.request.RequestOptions;
 import com.google.android.material.tabs.TabLayout;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.activity.CreateArticleActivity;
+import com.hhp227.yu_minigroup.activity.CreateScheduleActivity;
 import com.hhp227.yu_minigroup.databinding.FragmentTabHostLayoutBinding;
 
 import java.util.Arrays;
@@ -38,6 +39,8 @@ public class TabHostLayoutFragment extends Fragment {
     private static final String KEY = "key";
 
     public ActivityResultLauncher<Intent> mCreateArticleResultLauncher;
+
+    private ActivityResultLauncher<Intent> mCreateScheduleResultLauncher;
 
     private boolean mIsAdmin;
 
@@ -81,10 +84,11 @@ public class TabHostLayoutFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         Tab1Fragment tab1Fragment = Tab1Fragment.newInstance(mIsAdmin, mGroupId, mGroupName, mGroupImage, mKey);
         mCreateArticleResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), tab1Fragment::onCreateArticleActivityResult);
+        mCreateScheduleResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCreateScheduleActivityResult);
         AppCompatActivity activity = (AppCompatActivity) getActivity();
         List<Fragment> fragmentList = Stream.<Fragment>builder()
                 .add(tab1Fragment)
-                .add(new Tab2Fragment())
+                .add(Tab2Fragment.newInstance(mIsAdmin, mKey))
                 .add(Tab3Fragment.newInstance(mGroupId, mKey))
                 .add(Tab4Fragment.newInstance(mIsAdmin, mGroupId, mGroupImage, mKey))
                 .build()
@@ -116,7 +120,7 @@ public class TabHostLayoutFragment extends Fragment {
                 int position = tab.getPosition();
 
                 mBinding.viewPager.setCurrentItem(position);
-                mBinding.fab.setVisibility(position != 0 ? View.GONE : View.VISIBLE);
+                mBinding.fab.setVisibility(position > 1 ? View.GONE : View.VISIBLE);
             }
 
             @Override
@@ -140,6 +144,11 @@ public class TabHostLayoutFragment extends Fragment {
                 intent.putExtra("grp_key", mKey);
                 intent.putExtra("type", 0);
                 mCreateArticleResultLauncher.launch(intent);
+            } else {
+                Intent intent = new Intent(getActivity(), CreateScheduleActivity.class);
+
+                intent.putExtra("grp_key", mKey);
+                mCreateScheduleResultLauncher.launch(intent);
             }
         });
 
@@ -181,6 +190,7 @@ public class TabHostLayoutFragment extends Fragment {
         mBinding.tabLayout.removeAllTabs();
         mBinding = null;
         mCreateArticleResultLauncher = null;
+        mCreateScheduleResultLauncher = null;
     }
 
     @Override
@@ -206,8 +216,20 @@ public class TabHostLayoutFragment extends Fragment {
         });
     }
 
+    private void onCreateScheduleActivityResult(ActivityResult result) {
+        for (Fragment fragment : getChildFragmentManager().getFragments()) {
+            if (fragment instanceof Tab2Fragment) {
+                ((Tab2Fragment) fragment).onCreateScheduleActivityResult(result);
+            }
+        }
+    }
+
     public void appbarLayoutExpand() {
         mBinding.appbarLayout.setExpanded(true);
+    }
+
+    public void appbarLayoutCollapse() {
+        mBinding.appbarLayout.setExpanded(false);
     }
 
     private int getStatusBarHeight() {

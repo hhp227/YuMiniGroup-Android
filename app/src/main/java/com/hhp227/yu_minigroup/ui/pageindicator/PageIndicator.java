@@ -1,4 +1,4 @@
-package com.hhp227.yu_minigroup.helper.ui.pageindicator;
+package com.hhp227.yu_minigroup.ui.pageindicator;
 
 import androidx.viewpager.widget.ViewPager;
 

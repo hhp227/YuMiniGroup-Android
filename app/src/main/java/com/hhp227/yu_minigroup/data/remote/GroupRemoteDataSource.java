@@ -324,6 +324,7 @@ public class GroupRemoteDataSource {
                             // 글과 그룹이 사라졌으니 참조를 잃은 이미지도 함께 정리한다.
                             StorageCleaner.delete(articleImageList);
                             StorageCleaner.delete(groupItem != null ? groupItem.getImage() : null);
+                            databaseReference.child("Schedules").child(key).removeValue();
                             callback.onSuccess(true);
                         })
                         .addOnFailureListener(callback::onFailure);

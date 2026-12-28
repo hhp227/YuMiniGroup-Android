@@ -42,4 +42,9 @@ public class DateUtil {
         }
         return new SimpleDateFormat("yyyy.MM.dd").format(timeStamp);
     }
+
+    // date가 시작일과 종료일 사이에 있는지 본다 (모두 yyyy-MM-dd). 날짜가 없으면 false다
+    public static boolean isBetween(String date, String startDate, String endDate) {
+        return date != null && startDate != null && endDate != null && startDate.compareTo(date) <= 0 && endDate.compareTo(date) >= 0;
+    }
 }

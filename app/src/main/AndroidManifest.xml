@@ -57,6 +57,10 @@
             android:theme="@style/AppTheme.NoActionBar">
         </activity>
         <activity
+            android:name=".activity.CreateScheduleActivity"
+            android:theme="@style/AppTheme.NoActionBar">
+        </activity>
+        <activity
             android:name=".activity.ArticleActivity"
             android:theme="@style/AppTheme.NoActionBar">
         </activity>

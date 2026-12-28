@@ -1,4 +1,4 @@
-package com.hhp227.yu_minigroup.helper.ui.loopviewpager;
+package com.hhp227.yu_minigroup.ui.loopviewpager;
 
 import android.os.Parcelable;
 import android.util.SparseArray;

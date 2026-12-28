@@ -9,4 +9,5 @@
     <color name="txt_ad_attribution">#FFFFFF</color>
     <color name="notificationRead">#FFFFFF</color>
     <color name="notificationUnread">#FFFBFC</color>
+    <color name="schedule_highlight">#263549B6</color>
 </resources>

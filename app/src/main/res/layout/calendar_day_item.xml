@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+        <import type="android.view.View" />
+
+        <variable
+            name="day"
+            type="com.hhp227.yu_minigroup.ui.calendar.Day" />
+    </data>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="34dp">
+
+        <View
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:background="@drawable/calendar_today"
+            android:visibility="@{day.today ? View.VISIBLE : View.GONE}" />
+
+        <TextView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:background="@drawable/calendar_date_number_background"
+            android:gravity="center"
+            android:text="@{String.valueOf(day.day)}"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="@drawable/calendar_date_number_text_color"
+            android:visibility="@{day.empty ? View.INVISIBLE : View.VISIBLE}"
+            app:activated="@{day.selected}" />
+
+        <!-- 앞은 그룹 일정, 뒤는 학사일정 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/calendar_blue"
+                android:visibility="@{day.hasGroupSchedule() ? View.VISIBLE : View.GONE}" />
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="1dp"
+                android:layout_marginEnd="1dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/calendar_orange"
+                android:visibility="@{day.hasAcademicSchedule() ? View.VISIBLE : View.GONE}" />
+        </LinearLayout>
+    </FrameLayout>
+
+</layout>

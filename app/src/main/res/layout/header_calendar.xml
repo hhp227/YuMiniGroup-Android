@@ -13,11 +13,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-        <com.hhp227.yu_minigroup.calendar.ExtendedCalendarView
+        <com.hhp227.yu_minigroup.ui.calendar.ExtendedCalendarView
                 android:id="@+id/calendar"
                 android:layout_width="match_parent"
                 android:layout_height="266dp"
                 app:calendar="@{viewModel.calendar}"
+                app:scheduleList="@{viewModel.itemList}"
+                app:selectedDate="@{viewModel.selectedDate}"
+                app:onDayClick="@{(date) -> viewModel.selectDate(date)}"
                 app:onPrevClick="@{() -> viewModel.previousMonth(viewModel.calendar)}"
                 app:onNextClick="@{() -> viewModel.nextMonth(viewModel.calendar)}" />
 

@@ -1,13 +1,21 @@
 package com.hhp227.yu_minigroup.data.remote;
 
+import android.text.TextUtils;
 import android.util.Log;
+
+import androidx.annotation.NonNull;
 
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.StringRequest;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
+import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 
 import org.json.JSONArray;
@@ -15,6 +23,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,6 +77,8 @@ public class ScheduleRemoteDataSource {
 
                     map.put("date", getPeriod(startDt, endDt));
                     map.put("content", item.optString("text"));
+                    map.put("startDate", startDt.substring(0, 10));
+                    map.put("endDate", endDt.length() >= 10 ? endDt.substring(0, 10) : startDt.substring(0, 10));
                     list.add(map);
                 }
             }
@@ -81,7 +92,84 @@ public class ScheduleRemoteDataSource {
     private static String getPeriod(String startDt, String endDt) {
         String start = startDt.substring(5, 10).replace("-", ".");
         String end = endDt.length() >= 10 ? endDt.substring(5, 10).replace("-", ".") : start;
-
         return startDt.equals(endDt) ? start : start + " ~ " + end;
+    }
+
+    // 선택한 달에 걸쳐 있는 그룹 일정을 시작일 순으로 가져온다
+    public void getGroupSchedule(String groupKey, int year, int month, Callback callback) {
+        List<Map<String, String>> scheduleList = new ArrayList<>();
+        String yearMonth = String.format(Locale.US, "%d-%02d", year, month);
+
+        if (!TextUtils.isEmpty(groupKey)) {
+            callback.onLoading();
+            FirebaseDatabase.getInstance().getReference("Schedules").child(groupKey).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                    for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                        String startDate = getString(snapshot, "startDate");
+                        String endDate = getString(snapshot, "endDate");
+
+                        // yyyy-MM-dd 문자열 비교
+                        if (startDate.length() == 10 && endDate.length() == 10 && startDate.substring(0, 7).compareTo(yearMonth) <= 0 && endDate.substring(0, 7).compareTo(yearMonth) >= 0) {
+                            Map<String, String> map = new HashMap<>();
+
+                            map.put("key", snapshot.getKey());
+                            map.put("uid", getString(snapshot, "uid"));
+                            map.put("name", getString(snapshot, "name"));
+                            map.put("startDate", startDate);
+                            map.put("endDate", endDate);
+                            map.put("date", getPeriod(startDate, endDate));
+                            map.put("content", getString(snapshot, "content"));
+                            scheduleList.add(map);
+                        }
+                    }
+                    Collections.sort(scheduleList, (o1, o2) -> o1.get("startDate").compareTo(o2.get("startDate")));
+                    callback.onSuccess(scheduleList);
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError databaseError) {
+                    callback.onFailure(databaseError.toException());
+                }
+            });
+        } else {
+            callback.onSuccess(scheduleList);
+        }
+    }
+
+    public void addGroupSchedule(String groupKey, User user, String content, String startDate, String endDate, Callback callback) {
+        if (!TextUtils.isEmpty(groupKey) && user != null && !TextUtils.isEmpty(user.getUid())) {
+            Map<String, Object> map = new HashMap<>();
+
+            map.put("uid", user.getUid());
+            map.put("name", user.getName());
+            map.put("content", content);
+            map.put("startDate", startDate);
+            map.put("endDate", endDate);
+            map.put("timestamp", System.currentTimeMillis());
+            callback.onLoading();
+            FirebaseDatabase.getInstance().getReference("Schedules").child(groupKey).push().setValue(map)
+                    .addOnSuccessListener(unused -> callback.onSuccess(startDate))
+                    .addOnFailureListener(callback::onFailure);
+        } else {
+            callback.onFailure(new Exception("그룹 정보가 없습니다."));
+        }
+    }
+
+    public void removeGroupSchedule(String groupKey, String scheduleKey, Callback callback) {
+        // 빈 경로로 지우면 그룹의 일정이 통째로 지워진다
+        if (!TextUtils.isEmpty(groupKey) && !TextUtils.isEmpty(scheduleKey)) {
+            callback.onLoading();
+            FirebaseDatabase.getInstance().getReference("Schedules").child(groupKey).child(scheduleKey).removeValue()
+                    .addOnSuccessListener(unused -> callback.onSuccess(true))
+                    .addOnFailureListener(callback::onFailure);
+        } else {
+            callback.onFailure(new Exception("일정 정보가 없습니다."));
+        }
+    }
+
+    private static String getString(DataSnapshot dataSnapshot, String key) {
+        Object value = dataSnapshot.child(key).getValue();
+        return value != null ? value.toString() : "";
     }
 }

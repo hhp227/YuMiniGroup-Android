@@ -5,6 +5,14 @@
         tools:context=".activity.MainActivity">
 
     <data>
+        <import type="android.view.View" />
+
+        <import type="com.hhp227.yu_minigroup.helper.DateUtil" />
+
+        <variable
+                name="viewModel"
+                type="com.hhp227.yu_minigroup.viewmodel.Tab2ViewModel" />
+
         <variable
                 name="item"
                 type="java.util.Map&lt;String, String>" />
@@ -12,7 +20,8 @@
 
     <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:background="@{DateUtil.isBetween(viewModel.selectedDate, item.get(`startDate`), item.get(`endDate`)) ? @color/schedule_highlight : @android:color/transparent}">
 
         <LinearLayout
                 android:layout_width="match_parent"
@@ -59,6 +68,17 @@
                         android:text="@{item.get(`content`)}"
                         android:textAppearance="?android:attr/textAppearanceMedium"
                         tools:text="내용" />
+
+                <TextView
+                        android:id="@+id/author"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@id/content"
+                        android:text="@{@string/group_schedule_author(item.get(`name`))}"
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="12sp"
+                        android:visibility="@{item.get(`key`) != null ? View.VISIBLE : View.GONE}"
+                        tools:text="그룹 일정 · 홍길동" />
 
             </RelativeLayout>
 

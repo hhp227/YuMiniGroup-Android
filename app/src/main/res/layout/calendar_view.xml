@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+        <import type="java.util.Calendar" />
+
+        <import type="java.util.Locale" />
+
+        <variable
+            name="calendar"
+            type="Calendar" />
+
+        <variable
+            name="onPrevClick"
+            type="android.view.View.OnClickListener" />
+
+        <variable
+            name="onNextClick"
+            type="android.view.View.OnClickListener" />
+    </data>
+
+    <merge>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/iv_prev"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="64dp"
+                android:contentDescription="이전 달"
+                android:onClick="@{onPrevClick}"
+                android:src="@drawable/ic_navigate_before_blue_36dp" />
+
+            <TextView
+                android:id="@+id/tv_month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="@{calendar.get(Calendar.YEAR) + ` ` + calendar.getDisplayName(Calendar.MONTH, Calendar.LONG, Locale.getDefault())}"
+                android:textSize="20sp" />
+
+            <ImageView
+                android:id="@+id/iv_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="64dp"
+                android:contentDescription="다음 달"
+                android:onClick="@{onNextClick}"
+                android:src="@drawable/ic_navigate_next_blue_36dp" />
+        </FrameLayout>
+
+        <GridView
+            android:id="@+id/gv_calendar"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:drawSelectorOnTop="true"
+            android:horizontalSpacing="1dp"
+            android:numColumns="7" />
+    </merge>
+
+</layout>

@@ -28,14 +28,15 @@ import com.google.android.youtube.player.YouTubePlayer;
 import com.google.android.youtube.player.YouTubePlayerView;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.activity.ArticleActivity;
-import com.hhp227.yu_minigroup.calendar.ExtendedCalendarView;
 import com.hhp227.yu_minigroup.dto.TimetableItem;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
-import com.hhp227.yu_minigroup.helper.ui.SemesterTimetableView;
-import com.hhp227.yu_minigroup.helper.ui.TimetableView;
+import com.hhp227.yu_minigroup.ui.SemesterTimetableView;
+import com.hhp227.yu_minigroup.ui.TimetableView;
+import com.hhp227.yu_minigroup.ui.calendar.ExtendedCalendarView;
 
 import java.util.Calendar;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static com.hhp227.yu_minigroup.adapter.GroupGridAdapter.TYPE_AD;
@@ -290,15 +291,19 @@ public class BindingAdapters {
         }
     }
 
-    @BindingAdapter("calendar")
-    public static void bindCalendar(ExtendedCalendarView view, Calendar calendar) {
-        view.setCalendar(calendar);
+    @BindingAdapter(value = {"calendar", "scheduleList", "selectedDate"}, requireAll = false)
+    public static void bindCalendar(ExtendedCalendarView view, Calendar calendar, List<Map<String, String>> scheduleList, String selectedDate) {
+        view.setCalendar(calendar, scheduleList, selectedDate);
+    }
+
+    @BindingAdapter("onDayClick")
+    public static void setOnDayClickListener(ExtendedCalendarView view, ExtendedCalendarView.OnDayClickListener listener) {
+        view.setOnDayClickListener(listener);
     }
 
     @BindingAdapter(value = {"onPrevClick", "onNextClick"}, requireAll = false)
     public static void setOnCalendarClickListener(ExtendedCalendarView view, View.OnClickListener onPrevClickListener, View.OnClickListener onNextClickListener) {
-        view.prev.setOnClickListener(onPrevClickListener);
-        view.next.setOnClickListener(onNextClickListener);
+        view.setOnMonthClickListener(onPrevClickListener, onNextClickListener);
     }
 
     @BindingAdapter(value = {"dayLine", "timeLine"})

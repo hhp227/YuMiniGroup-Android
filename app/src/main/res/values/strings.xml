@@ -43,6 +43,11 @@
     <string name="network_offline">인터넷 연결이 끊겼습니다</string>
     <string name="network_recovered">인터넷에 다시 연결되었습니다</string>
     <string name="chat_jump_to_bottom">아래로 이동</string>
+    <string name="create_schedule">일정 추가</string>
+    <string name="schedule_content_hint">일정 내용을 입력하세요.</string>
+    <string name="schedule_start_date">시작일</string>
+    <string name="schedule_end_date">종료일</string>
+    <string name="group_schedule_author">그룹 일정 · %1$s</string>
     <string name="group_member_count">멤버 %1$d명</string>
     <string name="recent_article_title">새로운 소식</string>
     <string name="recommend_group_title">이런 모임은 어때요?</string>

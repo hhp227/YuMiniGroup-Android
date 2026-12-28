@@ -18,7 +18,7 @@ import com.hhp227.yu_minigroup.databinding.*;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.dto.RecentArticleItem;
-import com.hhp227.yu_minigroup.helper.ui.loopviewpager.LoopViewPager;
+import com.hhp227.yu_minigroup.ui.loopviewpager.LoopViewPager;
 
 import java.util.*;
 import java.util.function.BiConsumer;
