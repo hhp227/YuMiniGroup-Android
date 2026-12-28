@@ -6,6 +6,7 @@
 
     <!-- AdMob -->
     <color name="bg_ad_attribution">#FFCC66</color>
+    <color name="bg_ad_placeholder">#EEEEEE</color>
     <color name="txt_ad_attribution">#FFFFFF</color>
     <color name="notificationRead">#FFFFFF</color>
     <color name="notificationUnread">#FFFBFC</color>

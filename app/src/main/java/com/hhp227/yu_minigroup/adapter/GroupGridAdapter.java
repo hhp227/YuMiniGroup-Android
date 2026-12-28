@@ -1,6 +1,5 @@
 package com.hhp227.yu_minigroup.adapter;
 
-import android.content.Context;
 import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
@@ -9,10 +8,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
-import com.google.android.gms.ads.AdListener;
-import com.google.android.gms.ads.AdLoader;
-import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.nativead.NativeAd;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.*;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
@@ -47,6 +43,8 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
     private final List<GroupItem> mPopularGroupItemList = new ArrayList<>();
 
     private BiConsumer<View, Integer> mOnItemClickListener;
+
+    private NativeAd mNativeAd;
 
     private OnRecentArticleClickListener mOnRecentArticleClickListener;
 
@@ -91,7 +89,7 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         } else if (holder instanceof ItemHolder) {
             ((ItemHolder) holder).bind((GroupItem) mCurrentList.get(position).getValue());
         } else if (holder instanceof AdHolder) {
-            ((AdHolder) holder).bind();
+            ((AdHolder) holder).bind(mNativeAd);
         } else if (holder instanceof BannerHolder) {
             mLoopPagerAdapter = new LoopPagerAdapter(Stream.<String>builder().add("메인").add("이미지1").add("이미지2").build().collect(Collectors.toList()));//
             mLoopViewPager = ((BannerHolder) holder).mBinding.lvpThemeSliderPager;
@@ -175,16 +173,24 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         }
     }
 
-    private TextView getAdText(Context context) {
-        TextView adText = new TextView(context);
+    public void submitNativeAd(NativeAd nativeAd) {
+        mNativeAd = nativeAd;
 
-        adText.setText(context.getString(R.string.ad_attribution));
-        adText.setTextSize(12);
-        adText.setBackgroundColor(context.getResources().getColor(R.color.bg_ad_attribution));
-        adText.setTextColor(context.getResources().getColor(R.color.txt_ad_attribution));
-        adText.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        adText.setGravity(Gravity.CENTER_VERTICAL);
-        return adText;
+        for (int i = 0; i < mCurrentList.size(); i++) {
+            if (getItemViewType(i) == TYPE_AD) {
+                notifyItemChanged(i);
+                break;
+            }
+        }
+    }
+
+    public boolean hasAdvertisement() {
+        for (int i = 0; i < mCurrentList.size(); i++) {
+            if (getItemViewType(i) == TYPE_AD) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void insertAdvertisement() {
@@ -268,52 +274,35 @@ public class GroupGridAdapter extends RecyclerView.Adapter {
         }
     }
 
-    public class AdHolder extends RecyclerView.ViewHolder {
+    public static class AdHolder extends RecyclerView.ViewHolder {
         private final GroupGridAdBinding mBinding;
+
+        private NativeAd mBoundAd;
 
         AdHolder(GroupGridAdBinding binding) {
             super(binding.getRoot());
             this.mBinding = binding;
+
+            mBinding.adMedia.setImageScaleType(ImageView.ScaleType.CENTER_CROP);
+            mBinding.unav.setMediaView(mBinding.adMedia);
+            mBinding.unav.setHeadlineView(mBinding.adHeadline);
+            mBinding.unav.setBodyView(mBinding.adBody);
+            mBinding.unav.setAdvertiserView(mBinding.adAdvertiser);
         }
 
-        public void bind() {
-            AdLoader.Builder builder = new AdLoader.Builder(itemView.getContext(), itemView.getContext().getString(R.string.native_ad));
-            builder.forNativeAd(unifiedNativeAd -> {
-                mBinding.adMedia.setImageScaleType(ImageView.ScaleType.CENTER_CROP);
-                mBinding.unav.setMediaView(mBinding.adMedia);
-                mBinding.unav.setHeadlineView(mBinding.adHeadline);
-                mBinding.unav.setBodyView(mBinding.adBody);
-                mBinding.unav.setAdvertiserView(mBinding.adAdvertiser);
-                mBinding.adHeadline.setText(unifiedNativeAd.getHeadline());
-                mBinding.unav.getMediaView().setMediaContent(unifiedNativeAd.getMediaContent());
-                if (unifiedNativeAd.getBody() != null) {
-                    mBinding.adBody.setText(unifiedNativeAd.getBody());
-                    mBinding.unav.getBodyView().setVisibility(View.VISIBLE);
-                } else
-                    mBinding.unav.getBodyView().setVisibility(View.INVISIBLE);
-                if (unifiedNativeAd.getAdvertiser() != null) {
-                    mBinding.adAdvertiser.setText(unifiedNativeAd.getAdvertiser());
-                    mBinding.unav.getAdvertiserView().setVisibility(View.VISIBLE);
-                } else
-                    mBinding.unav.getAdvertiserView().setVisibility(View.GONE);
-                mBinding.unav.setNativeAd(unifiedNativeAd);
-                mBinding.adMedia.addView(getAdText(itemView.getContext()));
-            });
-            AdLoader adLoader = builder.withAdListener(new AdListener() {
-                @Override
-                public void onAdClicked() {
-                    super.onAdClicked();
-                    Toast.makeText(itemView.getContext(), "광고", Toast.LENGTH_LONG).show();
-                }
+        // 광고가 없으면(불러오는 중이거나 실패) 그룹이 홀수여도 줄이 채워지도록 빈 광고 칸을 그대로 보여준다
+        private void bind(NativeAd nativeAd) {
+            if (!(nativeAd == null || nativeAd == mBoundAd)) {
+                mBoundAd = nativeAd;
 
-                @Override
-                public void onAdFailedToLoad(LoadAdError loadAdError) {
-                    super.onAdFailedToLoad(loadAdError);
-                    Toast.makeText(itemView.getContext(), "광고 불러오기 실패 : " + loadAdError.getCode(), Toast.LENGTH_LONG).show();
-                }
-            }).build();
-            adLoader.loadAd(new AdRequest.Builder().build());
-            mBinding.unav.setVisibility(View.VISIBLE);
+                mBinding.adHeadline.setText(nativeAd.getHeadline());
+                mBinding.adMedia.setMediaContent(nativeAd.getMediaContent());
+                mBinding.adBody.setText(nativeAd.getBody());
+                mBinding.adBody.setVisibility(nativeAd.getBody() != null ? View.VISIBLE : View.INVISIBLE);
+                mBinding.adAdvertiser.setText(nativeAd.getAdvertiser());
+                mBinding.adAdvertiser.setVisibility(nativeAd.getAdvertiser() != null ? View.VISIBLE : View.GONE);
+                mBinding.unav.setNativeAd(nativeAd);
+            }
         }
     }
 

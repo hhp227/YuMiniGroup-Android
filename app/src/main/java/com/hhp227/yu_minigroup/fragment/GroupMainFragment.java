@@ -204,7 +204,13 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
 
     private void observeViewModelData() {
         mNotificationViewModel.hasUnread().observe(getViewLifecycleOwner(), hasUnread -> updateNotificationIcon());
-        mViewModel.getItemList().observe(getViewLifecycleOwner(), groupItemList -> mAdapter.submitList(groupItemList));
+        mViewModel.getItemList().observe(getViewLifecycleOwner(), groupItemList -> {
+            mAdapter.submitList(groupItemList);
+            if (mAdapter.hasAdvertisement()) {
+                mViewModel.fetchNativeAd();
+            }
+        });
+        mViewModel.getNativeAd().observe(getViewLifecycleOwner(), nativeAd -> mAdapter.submitNativeAd(nativeAd));
         mViewModel.getPopularItemList().observe(getViewLifecycleOwner(), groupItemList -> mAdapter.submitPopularGroupList(groupItemList));
         mViewModel.getRecentArticleItemList().observe(getViewLifecycleOwner(), recentArticleItemList -> mAdapter.submitRecentArticleList(recentArticleItemList));
         mViewModel.getRecommendedGroupItemList().observe(getViewLifecycleOwner(), groupItemList -> mAdapter.submitRecommendedGroupList(groupItemList));
