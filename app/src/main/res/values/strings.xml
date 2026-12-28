@@ -11,6 +11,10 @@
     <string name="timetable">시간표</string>
     <string name="library_seat">도서관 좌석</string>
     <string name="shuttle_bus">순환버스 시간표</string>
+    <string name="chat_list">채팅 목록</string>
+    <string name="chat_list_empty_title">채팅이 없어요</string>
+    <string name="chat_list_empty_description">그룹에 가입하거나 1:1 채팅을 시작하면\n여기에서 볼 수 있어요</string>
+    <string name="chat_list_no_message">아직 메시지가 없습니다.</string>
     <string name="logout">로그아웃</string>
     <string name="action_group_menu1">Test1</string>
     <string name="action_group_menu2">Test2</string>

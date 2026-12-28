@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -90,6 +91,10 @@ public class ChatActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         menu.add(Menu.NONE, 1, Menu.NONE, "신고하기");
+        // 그룹 채팅방은 그룹을 탈퇴하면 목록에서 빠지므로 1:1 채팅방에만 둔다
+        if (!getIntent().getBooleanExtra("grp_chat", false)) {
+            menu.add(Menu.NONE, 2, Menu.NONE, "채팅방 나가기");
+        }
         return true;
     }
 
@@ -105,8 +110,21 @@ public class ChatActivity extends AppCompatActivity {
                     + "신고자: " + mViewModel.getUser().getUid() + "\n"
                     + "문제가 된 메시지의 내용과 보낸 시각을 사유에 함께 적어 주세요.\n");
             return true;
+        } else if (item.getItemId() == 2) {
+            showLeaveDialog();
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void showLeaveDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+
+        builder.setTitle("채팅방 나가기");
+        builder.setMessage("채팅방을 나가면 내 대화 내용이 모두 삭제되고 되돌릴 수 없습니다. 상대방의 대화 내용은 그대로 남습니다.");
+        builder.setPositiveButton("나가기", (dialog, which) -> mViewModel.leaveChatRoom());
+        builder.setNegativeButton("취소", (dialog, which) -> dialog.dismiss());
+        builder.show();
     }
 
     private void subscribeUi() {
@@ -171,6 +189,14 @@ public class ChatActivity extends AppCompatActivity {
                         }
                     }
                 } catch (Exception ignored) {
+                }
+            }
+        });
+        mViewModel.isLeft().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean isLeft) {
+                if (isLeft) {
+                    finish();
                 }
             }
         });

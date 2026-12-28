@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        xmlns:tools="http://schemas.android.com/tools">
+
+    <data>
+        <import type="android.view.View" />
+
+        <import type="com.hhp227.yu_minigroup.app.EndPoint" />
+
+        <import type="com.hhp227.yu_minigroup.helper.DateUtil" />
+
+        <variable
+                name="chatRoomItem"
+                type="com.hhp227.yu_minigroup.dto.ChatRoomItem" />
+    </data>
+
+    <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingLeft="20dp"
+                android:paddingTop="16dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="16dp">
+
+            <FrameLayout
+                    android:id="@+id/fl_image"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                <!-- 이미지가 없는 그룹은 뒤에 깔린 아이콘이 보인다 -->
+                <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:visibility="@{chatRoomItem.groupChat ? View.VISIBLE : View.GONE}"
+                        app:cardBackgroundColor="#F5F5F5"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="0dp">
+
+                    <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_group_gray_36dp" />
+
+                    <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerCrop"
+                            app:image="@{chatRoomItem.image}" />
+
+                </androidx.cardview.widget.CardView>
+
+                <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/user_image_view_circle"
+                        android:visibility="@{chatRoomItem.groupChat ? View.GONE : View.VISIBLE}"
+                        app:userImageUrl="@{chatRoomItem.groupChat ? null : EndPoint.USER_IMAGE.replace(`{UID}`, chatRoomItem.receiver)}" />
+
+            </FrameLayout>
+
+            <TextView
+                    android:id="@+id/tv_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@{chatRoomItem.name}"
+                    android:textColor="#333333"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toStartOf="@id/tv_time"
+                    app:layout_constraintStart_toEndOf="@id/fl_image"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="홍길동" />
+
+            <TextView
+                    android:id="@+id/tv_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@{DateUtil.getRelativeTime(chatRoomItem.timestamp)}"
+                    android:textColor="#999999"
+                    android:textSize="12sp"
+                    android:visibility="@{chatRoomItem.timestamp > 0 ? View.VISIBLE : View.GONE}"
+                    app:layout_constraintBaseline_toBaselineOf="@id/tv_name"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    tools:text="5분 전" />
+
+            <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@{chatRoomItem.message ?? @string/chat_list_no_message}"
+                    android:textColor="#666666"
+                    android:textSize="14sp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/fl_image"
+                    app:layout_constraintTop_toBottomOf="@id/tv_name"
+                    tools:text="안녕하세요" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_gravity="bottom"
+                android:background="#F5F5F5" />
+
+    </FrameLayout>
+
+</layout>

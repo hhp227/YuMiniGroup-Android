@@ -31,6 +31,7 @@ import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.databinding.ActivityMainBinding;
 import com.hhp227.yu_minigroup.databinding.NavHeaderMainBinding;
 import com.hhp227.yu_minigroup.fragment.BusFragment;
+import com.hhp227.yu_minigroup.fragment.ChatListFragment;
 import com.hhp227.yu_minigroup.fragment.GroupMainFragment;
 import com.hhp227.yu_minigroup.fragment.SeatFragment;
 import com.hhp227.yu_minigroup.fragment.TimetableFragment;
@@ -86,6 +87,9 @@ public class MainActivity extends AppCompatActivity implements OnActivityMainEve
                     fragment = new BusFragment();
                     break;
                 case R.id.nav_menu6:
+                    fragment = new ChatListFragment();
+                    break;
+                case R.id.nav_menu7:
                     logout();
                     break;
             }

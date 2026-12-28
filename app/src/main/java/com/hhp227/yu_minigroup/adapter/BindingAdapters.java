@@ -57,6 +57,16 @@ public class BindingAdapters {
         return options;
     }
 
+    // 헤더 값이 null이면 Glide가 캐시 키를 만들다 죽으므로 쿠키가 있을 때만 넣는다
+    private static GlideUrl createGlideUrl(String url, String cookie) {
+        LazyHeaders.Builder builder = new LazyHeaders.Builder();
+
+        if (cookie != null) {
+            builder.addHeader("Cookie", cookie);
+        }
+        return new GlideUrl(url, builder.build());
+    }
+
     @BindingAdapter("imageUrl")
     public static void loadImage(ImageView view, String url) {
         if (url != null && !url.isEmpty()) {
@@ -71,9 +81,7 @@ public class BindingAdapters {
     public static void loadMemberImage(ImageView view, String url, String cookie) {
         if (url != null && !url.isEmpty()) {
             Glide.with(view.getContext())
-                    .load(new GlideUrl(url, new LazyHeaders.Builder()
-                            .addHeader("Cookie", cookie)
-                            .build()))
+                    .load(createGlideUrl(url, cookie))
                     .apply(new RequestOptions().centerCrop()
                             .error(R.drawable.user_image_view)
                             .skipMemoryCache(true)
@@ -111,9 +119,7 @@ public class BindingAdapters {
     public static void loadUserImage(ImageView view, String url, String cookie) {
         if (url != null && !url.isEmpty()) {
             Glide.with(view.getContext())
-                    .load(new GlideUrl(url, new LazyHeaders.Builder()
-                            .addHeader("Cookie", cookie)
-                            .build()))
+                    .load(createGlideUrl(url, cookie))
                     .apply(new RequestOptions().circleCrop()
                             .error(R.drawable.user_image_view_circle)
                             .skipMemoryCache(true)

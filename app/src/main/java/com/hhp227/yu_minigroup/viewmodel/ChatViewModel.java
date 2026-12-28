@@ -36,6 +36,8 @@ public class ChatViewModel extends ViewModel {
 
     private final MutableLiveData<ScrollEvent> mScrollEvent = new MutableLiveData<>();
 
+    private final MutableLiveData<Boolean> mIsLeft = new MutableLiveData<>(false);
+
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
     private final ChatRepository mChatRepository = new ChatRepository();
@@ -83,6 +85,10 @@ public class ChatViewModel extends ViewModel {
 
     public LiveData<ScrollEvent> getScrollEvent() {
         return mScrollEvent;
+    }
+
+    public LiveData<Boolean> isLeft() {
+        return mIsLeft;
     }
 
     public LiveData<InputMessageFormState> getMessageFormState() {
@@ -137,6 +143,24 @@ public class ChatViewModel extends ViewModel {
             addSentMessage(trimmedMessage);
         }
         inputMessage.setValue("");
+    }
+
+    public void leaveChatRoom() {
+        mChatRepository.leaveChatRoom(getUser().getUid(), mReceiver, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                mIsLeft.setValue(true);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                mSavedStateHandle.set("messageFormState", new InputMessageFormState("채팅방을 나가지 못했습니다."));
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
     }
 
     private void addSentMessage(String message) {

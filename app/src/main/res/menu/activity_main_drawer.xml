@@ -25,6 +25,10 @@
                 android:title="@string/shuttle_bus"/>
         <item
                 android:id="@+id/nav_menu6"
+                android:icon="@drawable/ic_chat_gray_24dp"
+                android:title="@string/chat_list"/>
+        <item
+                android:id="@+id/nav_menu7"
                 android:icon="@drawable/ic_exit_to_app_gray_24dp"
                 android:title="@string/logout"/>
     </group>

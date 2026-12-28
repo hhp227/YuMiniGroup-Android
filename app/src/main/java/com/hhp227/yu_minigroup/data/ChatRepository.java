@@ -7,6 +7,10 @@ import com.hhp227.yu_minigroup.helper.Callback;
 public class ChatRepository {
     private final ChatRemoteDataSource mChatRemoteDataSource = new ChatRemoteDataSource();
 
+    public void fetchChatRoomList(String currentUserUid, Callback callback) {
+        mChatRemoteDataSource.fetchChatRoomList(currentUserUid, callback);
+    }
+
     public void fetchMessageList(String currentUserUid, String receiver, boolean isGroupChat, String cursor, int limit, Callback callback) {
         mChatRemoteDataSource.fetchMessageList(currentUserUid, receiver, isGroupChat, cursor, limit, callback);
     }
@@ -21,5 +25,9 @@ public class ChatRepository {
 
     public String sendMessage(User user, String receiver, boolean isGroupChat, String text) {
         return mChatRemoteDataSource.sendMessage(user, receiver, isGroupChat, text);
+    }
+
+    public void leaveChatRoom(String currentUserUid, String receiver, Callback callback) {
+        mChatRemoteDataSource.leaveChatRoom(currentUserUid, receiver, callback);
     }
 }
