@@ -1,40 +1,35 @@
 package com.hhp227.yu_minigroup.data.remote;
 
-import com.android.volley.Request;
-import com.android.volley.toolbox.JsonObjectRequest;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.storage.FirebaseStorage;
-import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.helper.Callback;
 
-import org.json.JSONException;
-
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 public class ProfileRemoteDataSource {
-    // 성공하면 서버가 보낸 안내 문구를 돌려준다
-    public void syncProfile(String cookie, Callback callback) {
-        callback.onLoading();
-        AppController.getInstance().addToRequestQueue(new JsonObjectRequest(Request.Method.POST, EndPoint.SYNC_PROFILE, null, response -> {
-            try {
-                if (!response.getBoolean("isError")) {
-                    callback.onSuccess(response.getString("message"));
-                } else {
-                    callback.onFailure(new Exception("동기화 실패"));
-                }
-            } catch (JSONException e) {
-                callback.onFailure(e);
-            }
-        }, callback::onFailure) {
-            @Override
-            public Map<String, String> getHeaders() {
-                Map<String, String> headers = new HashMap<>();
+    private static final String FUNCTIONS_REGION = "asia-northeast3";
 
-                headers.put("Cookie", cookie);
-                return headers;
-            }
-        });
+    // 서버가 학교에서 정보를 받아 Users/{uid}에 저장하고 저장한 값을 돌려준다
+    public void syncSchoolProfile(String password, Callback callback) {
+        callback.onLoading();
+        FirebaseFunctions.getInstance(FUNCTIONS_REGION)
+                .getHttpsCallable("syncSchoolProfile")
+                .withTimeout(65, TimeUnit.SECONDS)
+                .call(Collections.singletonMap("password", password))
+                .addOnSuccessListener(result -> callback.onSuccess(result.getData()))
+                .addOnFailureListener(callback::onFailure);
+    }
+
+    public void getSchoolProfile(String uid, Callback callback) {
+        callback.onLoading();
+        FirebaseDatabase.getInstance().getReference("Users").child(uid).get()
+                .addOnSuccessListener((DataSnapshot dataSnapshot) -> callback.onSuccess((Map<String, Object>) dataSnapshot.getValue()))
+                .addOnFailureListener(callback::onFailure);
     }
 
     // 표시 쪽은 uid로 URL을 조립하므로(EndPoint.USER_IMAGE) 경로를 uid로 고정하고 덮어쓴다

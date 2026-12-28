@@ -61,13 +61,13 @@ public class ProfileViewModel extends ViewModel {
     }
 
     public void sync() {
-        mProfileRepository.syncProfile(getCookie(), new Callback() {
+        mProfileRepository.syncSchoolProfile(new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 mLoading.postValue(false);
                 mSuccess.postValue(true);
-                mUser.postValue(mPreferenceManager.getUser());
-                mMessage.postValue((String) data);
+                mUser.postValue((User) data);
+                mMessage.postValue("학교 정보를 동기화했습니다.");
             }
 
             @Override

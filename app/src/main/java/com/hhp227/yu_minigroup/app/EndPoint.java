@@ -1,10 +1,9 @@
 package com.hhp227.yu_minigroup.app;
 
 public interface EndPoint {
-    // 영남대 LMS URL (서버 폐쇄 — 아래 TIMETABLE, SYNC_PROFILE만 남아 있다)
+    // 영남대 LMS URL (서버 폐쇄 — 아래 TIMETABLE만 남아 있다)
     String BASE_URL = "http://lms.yu.ac.kr";
     String TIMETABLE = BASE_URL + "/ilos/st/main/pop_academic_timetable_form.acl";
-    String SYNC_PROFILE = BASE_URL + "/ilos/mp/myinfo_sync.acl";
 
     // Firebase Storage 공개 다운로드 URL (google-services.json의 storage_bucket과 일치해야 한다)
     String STORAGE_BASE_URL = "https://firebasestorage.googleapis.com/v0/b/yuminigroup.appspot.com/o/";

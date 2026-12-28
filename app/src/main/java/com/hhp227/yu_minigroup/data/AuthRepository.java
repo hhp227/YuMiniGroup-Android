@@ -1,5 +1,6 @@
 package com.hhp227.yu_minigroup.data;
 
+import android.util.Log;
 import android.webkit.CookieManager;
 import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
@@ -24,6 +25,8 @@ public class AuthRepository {
 
     private final AuthLocalDataSource mAuthLocalDataSource;
 
+    private final ProfileRepository mProfileRepository = new ProfileRepository();
+
     private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
     public AuthRepository() {
@@ -44,7 +47,7 @@ public class AuthRepository {
         mAuthRemoteDataSource.signIn(id + EMAIL_DOMAIN, password, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                finishLogin((FirebaseUser) data, id, password, callback);
+                finishLogin((FirebaseUser) data, id, password, false, callback);
             }
 
             @Override
@@ -154,7 +157,7 @@ public class AuthRepository {
         mAuthRemoteDataSource.register(id + EMAIL_DOMAIN, password, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                finishLogin((FirebaseUser) data, id, password, callback);
+                finishLogin((FirebaseUser) data, id, password, !id.equals(TEST_USER_ID), callback);
             }
 
             @Override
@@ -205,7 +208,7 @@ public class AuthRepository {
         mAuthRemoteDataSource.updatePassword(newPassword, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                finishLogin((FirebaseUser) data, id, newPassword, callback);
+                finishLogin((FirebaseUser) data, id, newPassword, false, callback);
             }
 
             @Override
@@ -241,7 +244,7 @@ public class AuthRepository {
         });
     }
 
-    private void finishLogin(FirebaseUser firebaseUser, String id, String password, Callback callback) {
+    private void finishLogin(FirebaseUser firebaseUser, String id, String password, boolean isRegistered, Callback callback) {
         String email = id + EMAIL_DOMAIN;
         User user = new User();
 
@@ -249,13 +252,37 @@ public class AuthRepository {
         user.setUserId(id);
         user.setPassword("");
         user.setName(id);
-        user.setNumber("2022000000");
-        user.setPhoneNumber("010-0000-0000");
         user.setEmail(email);
         mAuthLocalDataSource.putCredentials(id, password);
         mAuthLocalDataSource.storeUser(user);
-        mAuthRemoteDataSource.saveUserToFirebase(firebaseUser.getUid(), id, email);
+        mAuthRemoteDataSource.saveUserToFirebase(firebaseUser.getUid(), email);
         mCookieManager.setCookie(EndPoint.LOGIN, firebaseUser.getUid());
-        callback.onSuccess(user);
+        loadSchoolProfile(user, isRegistered, callback);
+    }
+
+    // 첫 가입이면 학교에서 받아 등록하고, 아니면 등록된 정보를 읽는다. 실패해도 로그인은 막지 않고 내 정보 화면에서 다시 동기화할 수 있다
+    private void loadSchoolProfile(final User user, boolean isRegistered, final Callback callback) {
+        Callback profileCallback = new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                callback.onSuccess(data);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                Log.w("AuthRepository", "학교 정보 조회 실패", throwable);
+                callback.onSuccess(user);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        };
+
+        if (isRegistered) {
+            mProfileRepository.syncSchoolProfile(profileCallback);
+        } else {
+            mProfileRepository.getSchoolProfile(profileCallback);
+        }
     }
 }
