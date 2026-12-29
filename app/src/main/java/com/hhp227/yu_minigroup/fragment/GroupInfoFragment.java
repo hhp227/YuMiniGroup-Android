@@ -7,6 +7,7 @@ import static com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel.TYPE_REQUEST;
 import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.method.ScrollingMovementMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +22,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.hhp227.yu_minigroup.activity.MainActivity;
 import com.hhp227.yu_minigroup.activity.RequestActivity;
 import com.hhp227.yu_minigroup.databinding.FragmentGroupInfoBinding;
+import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel;
 
 public class GroupInfoFragment extends DialogFragment {
@@ -30,10 +32,22 @@ public class GroupInfoFragment extends DialogFragment {
 
     private GroupInfoViewModel mViewModel;
 
-    public static GroupInfoFragment newInstance() {
+    public static GroupInfoFragment newInstance(String key, GroupItem groupItem, int buttonType) {
         Bundle args = new Bundle();
         GroupInfoFragment fragment = new GroupInfoFragment();
 
+        args.putString("grp_id", groupItem.getId());
+        args.putString("grp_nm", groupItem.getName());
+        args.putString("img", groupItem.getImage());
+        args.putString("info", groupItem.getInfo());
+        args.putString("desc", groupItem.getDescription());
+        args.putString("type", groupItem.getJoinType());
+        args.putString("author", groupItem.getAuthor());
+        args.putString("author_uid", groupItem.getAuthorUid());
+        args.putInt("member_cnt", groupItem.getApprovedMemberCount());
+        args.putLong("timestamp", groupItem.getTimestamp());
+        args.putInt("btn_type", buttonType);
+        args.putString("key", key);
         fragment.setArguments(args);
         return fragment;
     }
@@ -61,6 +75,7 @@ public class GroupInfoFragment extends DialogFragment {
         mBinding.setViewModel(mViewModel);
         mBinding.setLifecycleOwner(getViewLifecycleOwner());
         mBinding.setOnClose(this::dismiss);
+        mBinding.tvDesciption.setMovementMethod(new ScrollingMovementMethod()); // 긴 설명은 스크롤해서 끝까지 볼 수 있게 한다
         observeViewModelData();
     }
 

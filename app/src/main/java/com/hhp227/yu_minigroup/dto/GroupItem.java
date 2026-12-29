@@ -129,6 +129,23 @@ public class GroupItem {
         this.joinTimes = joinTimes;
     }
 
+    // 화면에 보여줄 멤버수. memberCount에는 승인 대기(false)도 들어 있어 가입한 멤버(true)만 센다
+    @Exclude
+    public int getApprovedMemberCount() {
+        if (members != null) {
+            int count = 0;
+
+            for (Boolean isApproved : members.values()) {
+                if (Boolean.TRUE.equals(isApproved)) {
+                    count++;
+                }
+            }
+            return count;
+        } else {
+            return memberCount;
+        }
+    }
+
     public int getMemberCount() {
         return memberCount;
     }

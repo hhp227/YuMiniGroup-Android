@@ -109,6 +109,7 @@ public class GroupRemoteDataSource {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("UserGroupList");
         Query query = databaseReference.child(user.getUid()).orderByValue().equalTo(false);
 
+        callback.onLoading();
         fetchDataTaskFromFirebase(query, user.getUid(), callback);
     }
 

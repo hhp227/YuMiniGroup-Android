@@ -34,6 +34,10 @@ public class UserRepository {
         mUserRemoteDataSource.rejectMember(groupKey, uid, callback);
     }
 
+    public void getUserName(String uid, Callback callback) {
+        mUserRemoteDataSource.getUserName(uid, callback);
+    }
+
     public void getUserList(int limit, Callback callback) {
         mUserRemoteDataSource.getUserList(limit, callback);
     }

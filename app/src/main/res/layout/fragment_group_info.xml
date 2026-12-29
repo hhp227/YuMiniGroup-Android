@@ -5,6 +5,8 @@
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
+        <import type="android.text.TextUtils" />
+
         <variable
                 name="viewModel"
                 type="com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel" />
@@ -44,49 +46,50 @@
                 android:id="@+id/ll_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="left"
                 android:background="#FFFFFF"
                 android:layout_below="@+id/iv_group_image"
-                android:orientation="horizontal"
-                android:paddingBottom="5dp"
-                android:paddingLeft="10dp"
-                android:paddingTop="5dp">
+                android:orientation="vertical"
+                android:paddingBottom="12dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="12dp">
 
-            <LinearLayout
-                    android:layout_width="wrap_content"
+            <include
+                    layout="@layout/group_info_row"
+                    app:label="@{@string/group_info_author}"
+                    app:value="@{viewModel.getAuthor()}" />
+
+            <include
+                    layout="@layout/group_info_row"
+                    app:label="@{@string/group_info_member}"
+                    app:value="@{viewModel.mMemberCount &gt; 0 ? @string/group_info_member_count(viewModel.mMemberCount) : null}" />
+
+            <include
+                    layout="@layout/group_info_row"
+                    app:label="@{@string/group_info_join_type}"
+                    app:value="@{`0`.equals(viewModel.mJoinType) ? @string/group_info_join_auto : @string/group_info_join_approval}" />
+
+            <include
+                    layout="@layout/group_info_row"
+                    app:label="@{@string/group_info_created}"
+                    app:value="@{viewModel.mCreatedDate}" />
+
+            <include
+                    layout="@layout/group_info_row"
+                    app:label="@{@string/group_info_extra}"
+                    app:value="@{viewModel.mGroupInfo}" />
+
+            <TextView
+                    android:id="@+id/tv_desciption"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingLeft="5dp"
-                    android:orientation="vertical">
-
-                <TextView
-                        android:id="@+id/tv_desciption"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingBottom="10dip"
-                        android:paddingLeft="5dip"
-                        android:paddingTop="10dip"
-                        android:text="@{viewModel.mGroupDesc}"
-                        android:textSize="16dp"
-                        android:maxLines="6"
-                        tools:text="설명" />
-
-                <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                    <TextView
-                            android:id="@+id/tv_info"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:paddingLeft="5dip"
-                            android:text="@{viewModel.mGroupInfo}"
-                            android:textSize="13dp"
-                            tools:text="정보" />
-
-                </LinearLayout>
-
-            </LinearLayout>
+                    android:layout_marginTop="8dp"
+                    android:text="@{TextUtils.isEmpty(viewModel.mGroupDesc) ? @string/group_info_no_description : viewModel.mGroupDesc}"
+                    android:textColor="#333333"
+                    android:textSize="16sp"
+                    android:maxLines="6"
+                    android:scrollbars="vertical"
+                    tools:text="설명" />
 
         </LinearLayout>
 

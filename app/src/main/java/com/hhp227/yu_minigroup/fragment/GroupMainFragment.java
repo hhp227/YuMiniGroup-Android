@@ -241,19 +241,7 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
 
     private void showGroupInfo(String key, GroupItem groupItem) {
         if (getChildFragmentManager().findFragmentByTag("dialog") == null) {
-            Bundle args = new Bundle();
-            GroupInfoFragment fragment = GroupInfoFragment.newInstance();
-
-            args.putString("grp_id", groupItem.getId());
-            args.putString("grp_nm", groupItem.getName());
-            args.putString("img", groupItem.getImage());
-            args.putString("info", groupItem.getInfo());
-            args.putString("desc", groupItem.getDescription());
-            args.putString("type", groupItem.getJoinType());
-            args.putInt("btn_type", GroupInfoViewModel.TYPE_REQUEST);
-            args.putString("key", key);
-            fragment.setArguments(args);
-            fragment.show(getChildFragmentManager(), "dialog");
+            GroupInfoFragment.newInstance(key, groupItem, GroupInfoViewModel.TYPE_REQUEST).show(getChildFragmentManager(), "dialog");
         }
     }
 

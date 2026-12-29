@@ -15,7 +15,10 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 import com.hhp227.yu_minigroup.app.AppController;
+import com.hhp227.yu_minigroup.data.UserRepository;
 import com.hhp227.yu_minigroup.dto.GroupItem;
+import com.hhp227.yu_minigroup.helper.Callback;
+import com.hhp227.yu_minigroup.helper.DateUtil;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
 import java.util.HashMap;
@@ -26,17 +29,20 @@ public class GroupInfoViewModel extends ViewModel {
 
     public static final int TYPE_CANCEL = 1;
 
-    public final Integer mButtonType;
+    public final Integer mButtonType, mMemberCount;
 
-    public final String mGroupId, mGroupName, mGroupImage, mGroupInfo, mGroupDesc, mJoinType, mKey;
+    public final String mGroupId, mGroupName, mGroupImage, mGroupInfo, mGroupDesc, mJoinType, mCreatedDate, mKey;
 
-    private static final String TAG = GroupInfoViewModel.class.getSimpleName(), LOADING = "loading", JOIN_TYPE = "joinType", MESSAGE = "message";
+    private static final String TAG = GroupInfoViewModel.class.getSimpleName(), LOADING = "loading", JOIN_TYPE = "joinType", MESSAGE = "message", AUTHOR = "author";
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
+
+    private final UserRepository mUserRepository = new UserRepository();
 
     private final SavedStateHandle mSavedStateHandle;
 
     public GroupInfoViewModel(SavedStateHandle savedStateHandle) {
+        Long timestamp = savedStateHandle.get("timestamp");
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");
         mGroupName = savedStateHandle.get("grp_nm");
@@ -45,7 +51,10 @@ public class GroupInfoViewModel extends ViewModel {
         mGroupDesc = savedStateHandle.get("desc");
         mJoinType = savedStateHandle.get("type");
         mButtonType = savedStateHandle.get("btn_type");
+        mMemberCount = savedStateHandle.get("member_cnt");
+        mCreatedDate = timestamp != null && timestamp > 0 ? DateUtil.getShortDateString(timestamp) : null;
         mKey = savedStateHandle.get("key");
+        fetchAuthorName(savedStateHandle.get("author_uid"));
     }
 
     public void setLoading(boolean bool) {
@@ -64,6 +73,10 @@ public class GroupInfoViewModel extends ViewModel {
         return mSavedStateHandle.getLiveData(JOIN_TYPE);
     }
 
+    public LiveData<String> getAuthor() {
+        return mSavedStateHandle.getLiveData(AUTHOR);
+    }
+
     public void setMessage(String message) {
         mSavedStateHandle.set(MESSAGE, message);
     }
@@ -78,6 +91,33 @@ public class GroupInfoViewModel extends ViewModel {
             insertGroupToFirebase();
         } else if (mButtonType == TYPE_CANCEL) {
             deleteUserInGroupFromFirebase();
+        }
+    }
+
+    /**
+     * 그룹에 저장된 운영자 이름은 만들 당시의 값이라 지금 이름으로 바꿔 보여준다. 읽지 못하면 저장된 이름을 그대로 둔다.
+     */
+    private void fetchAuthorName(String authorUid) {
+        if (authorUid != null && !authorUid.isEmpty()) {
+            mUserRepository.getUserName(authorUid, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    String name = (String) data;
+
+                    if (name != null && !name.isEmpty()) {
+                        mSavedStateHandle.set(AUTHOR, name);
+                    }
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    Log.e(TAG, "운영자 이름 불러오기 실패", throwable);
+                }
+
+                @Override
+                public void onLoading() {
+                }
+            });
         }
     }
 

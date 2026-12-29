@@ -39,7 +39,8 @@ public class RequestActivity extends AppCompatActivity implements OnActivityList
         mBinding.setViewModel(mViewModel);
         mBinding.setLifecycleOwner(this);
         mBinding.setHandler(this);
-        mBinding.setEmptyMessage("가입신청중인 그룹이 없습니다.");
+        mBinding.setEmptyMessage(getString(R.string.request_empty_title));
+        mBinding.setEmptyDescription(getString(R.string.request_empty_description));
         setAppBar(mBinding.toolbar);
         mAdapter.setFooterProgressBarVisibility(View.INVISIBLE);
         mAdapter.setButtonType(GroupInfoViewModel.TYPE_CANCEL);

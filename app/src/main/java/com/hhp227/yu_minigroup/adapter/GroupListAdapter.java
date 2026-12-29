@@ -1,7 +1,6 @@
 package com.hhp227.yu_minigroup.adapter;
 
 import android.app.Activity;
-import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -98,19 +97,9 @@ public class GroupListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
             mBinding.setGroupItem(groupItem);
             mBinding.executePendingBindings();
             itemView.setOnClickListener(v -> {
-                Bundle args = new Bundle();
-                args.putString("grp_id", groupItem.getId());
-                args.putString("grp_nm", groupItem.getName());
-                args.putString("img", groupItem.getImage());
-                args.putString("info", groupItem.getInfo());
-                args.putString("desc", groupItem.getDescription());
-                args.putString("type", groupItem.getJoinType());
-                args.putInt("btn_type", mButtonType);
-                args.putString("key", mGroupItemList.get(getAdapterPosition()).getKey());
+                String key = mGroupItemList.get(getAdapterPosition()).getKey();
 
-                GroupInfoFragment newFragment = GroupInfoFragment.newInstance();
-                newFragment.setArguments(args);
-                newFragment.show(((FragmentActivity) mActivity).getSupportFragmentManager(), "dialog");
+                GroupInfoFragment.newInstance(key, groupItem, mButtonType).show(((FragmentActivity) mActivity).getSupportFragmentManager(), "dialog");
             });
         }
     }

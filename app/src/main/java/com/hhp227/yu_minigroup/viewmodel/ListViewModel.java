@@ -2,6 +2,7 @@ package com.hhp227.yu_minigroup.viewmodel;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 
 import java.util.Collections;
@@ -11,6 +12,9 @@ public class ListViewModel<T> extends ViewModel {
     private final MutableLiveData<Boolean> mLoading = new MutableLiveData<>(false);
 
     private final MutableLiveData<List<T>> mItemList = new MutableLiveData<>(Collections.emptyList());
+
+    // 레이아웃은 타입 인자를 모른 채 바인딩해 List를 직접 볼 수 없으므로 비었는지를 따로 알려준다
+    private final LiveData<Boolean> mEmpty = Transformations.map(mItemList, List::isEmpty);
 
     private int offset = 1;
 
@@ -34,6 +38,10 @@ public class ListViewModel<T> extends ViewModel {
 
     public LiveData<List<T>> getItemList() {
         return mItemList;
+    }
+
+    public LiveData<Boolean> isEmpty() {
+        return mEmpty;
     }
 
     public int getOffset() {

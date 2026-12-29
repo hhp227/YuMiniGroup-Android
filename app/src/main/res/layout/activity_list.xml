@@ -18,6 +18,10 @@
         <variable
                 name="emptyMessage"
                 type="String" />
+
+        <variable
+                name="emptyDescription"
+                type="String" />
     </data>
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -103,21 +107,44 @@
                     app:layout_constraintRight_toRightOf="parent"
                     tools:visibility="gone" />
 
-            <RelativeLayout
-                    android:id="@+id/rl_group"
+            <LinearLayout
+                    android:id="@+id/ll_empty"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:visibility="gone">
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="32dp"
+                    android:visibility="@{emptyMessage != null &amp;&amp; !viewModel.isLoading() &amp;&amp; viewModel.isEmpty() ? View.VISIBLE : View.GONE}"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    tools:visibility="gone">
 
                 <TextView
-                        android:id="@+id/text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_centerHorizontal="true"
-                        android:layout_centerVertical="true"
-                        android:text="@{emptyMessage}" />
+                        android:importantForAccessibility="no"
+                        android:text="@string/list_icon_empty"
+                        android:textSize="48sp" />
 
-            </RelativeLayout>
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@{emptyMessage}"
+                        android:textColor="#333333"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:text="@{emptyDescription}"
+                        android:textColor="#666666"
+                        android:textSize="14sp" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

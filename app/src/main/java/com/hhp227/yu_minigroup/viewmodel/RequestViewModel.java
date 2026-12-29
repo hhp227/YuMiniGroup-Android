@@ -44,7 +44,7 @@ public class RequestViewModel extends ListViewModel<Map.Entry<String, GroupItem>
                     setOffset(getOffset() + LIMIT);
                 } else {
                     setItemList(groupItemList);
-                    setOffset(1);
+                    setOffset(getOffset() + LIMIT); // 1로 되돌리면 스크롤로 다시 읽을 때 첫 로딩 화면이 목록을 덮는다
                 }
                 setEndReached(groupItemList.isEmpty());
             }

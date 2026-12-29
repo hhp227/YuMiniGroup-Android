@@ -64,8 +64,8 @@
                         android:paddingTop="2dp"
                         android:textColor="#757575"
                         android:textSize="12dp"
-                        android:text="@{@string/group_member_count(groupItem.memberCount)}"
-                        android:visibility="@{groupItem.memberCount > 0 ? View.VISIBLE : View.GONE}" />
+                        android:text="@{@string/group_member_count(groupItem.approvedMemberCount)}"
+                        android:visibility="@{groupItem.approvedMemberCount > 0 ? View.VISIBLE : View.GONE}" />
 
             </RelativeLayout>
 

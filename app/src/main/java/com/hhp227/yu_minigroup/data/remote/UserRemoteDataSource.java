@@ -128,6 +128,24 @@ public class UserRemoteDataSource {
     }
 
     /**
+     * Users/{uid}에 등록된 이름. 등록된 이름이 없으면 null을 넘긴다.
+     */
+    public void getUserName(String uid, Callback callback) {
+        callback.onLoading();
+        FirebaseDatabase.getInstance().getReference("Users").child(uid).child("name").addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                callback.onSuccess(dataSnapshot.getValue(String.class));
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    /**
      * 가입 신청을 승인한다. 신청 시 false로 기록한 두 곳(Groups/{key}/members, UserGroupList/{uid})을 한 번에 true로 바꾼다.
      * memberCount는 신청할 때 이미 늘어났으므로 그대로 둔다.
      */
