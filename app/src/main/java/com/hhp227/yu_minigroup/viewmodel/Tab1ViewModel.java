@@ -10,7 +10,9 @@ import androidx.lifecycle.ViewModel;
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.data.ArticleRepository;
+import com.hhp227.yu_minigroup.data.GroupRepository;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
+import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
@@ -40,6 +42,11 @@ public class Tab1ViewModel extends ViewModel {
 
     private final ArticleRepository articleRepository;
 
+    private final GroupRepository mGroupRepository = new GroupRepository();
+
+    // 승인 없이 가입하는 소모임인지. 확인되기 전에는 게시글 본문이 공유되지 않게 false로 둔다
+    private boolean mIsOpenGroup = false;
+
     public Tab1ViewModel(SavedStateHandle savedStateHandle) {
         mSavedStateHandle = savedStateHandle;
         mIsAdmin = savedStateHandle.get("admin");
@@ -54,6 +61,7 @@ public class Tab1ViewModel extends ViewModel {
         setRequestMore(false);
         setEndReached(false);
         fetchNextPage();
+        fetchJoinType();
     }
 
     private void setLoading(boolean bool) {
@@ -108,6 +116,30 @@ public class Tab1ViewModel extends ViewModel {
         return mPreferenceManager.getUser();
     }
 
+    public boolean isOpenGroup() {
+        return mIsOpenGroup;
+    }
+
+    private void fetchJoinType() {
+        if (mKey != null) {
+            mGroupRepository.getGroup(mKey, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    mIsOpenGroup = "0".equals(((GroupItem) data).getJoinType());
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    mIsOpenGroup = false;
+                }
+
+                @Override
+                public void onLoading() {
+                }
+            });
+        }
+    }
+
     public void fetchArticleList(int offset) {
         articleRepository.getArticleList(mCookieManager.getCookie(EndPoint.LOGIN), LIMIT, new Callback() {
             @Override
@@ -148,6 +180,7 @@ public class Tab1ViewModel extends ViewModel {
         setOffset(1);
         setEndReached(false);
         fetchArticleList(getOffset());
+        fetchJoinType();
     }
 
     public void updateArticleItem(int position, AbstractMap.SimpleEntry<String, ArticleItem> kvSimpleEntry) {
