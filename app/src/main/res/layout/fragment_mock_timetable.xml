@@ -3,6 +3,12 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <data>
+        <variable
+                name="viewModel"
+                type="com.hhp227.yu_minigroup.viewmodel.MockTimeTableViewModel" />
+    </data>
+
     <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -18,110 +24,13 @@
                 android:elevation="3dp"
                 app:cardCornerRadius="4dp">
 
-            <LinearLayout
+            <com.hhp227.yu_minigroup.ui.TimetableView
+                    android:id="@+id/timetable_view"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                <LinearLayout
-                        android:id="@+id/lay_time"
-                        android:layout_width="fill_parent"
-                        android:layout_height="fill_parent"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_0"
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_1"
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_3"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_4"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_5"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_6"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_7"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_8"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-                <LinearLayout
-                        android:id="@+id/lay_9"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="left"
-                        android:orientation="horizontal">
-
-                </LinearLayout>
-
-            </LinearLayout>
+                    app:dayLine="@{viewModel.dayLine}"
+                    app:timeLine="@{viewModel.timeLine}"
+                    app:timetableItems="@{viewModel.itemList}" />
 
         </androidx.cardview.widget.CardView>
 

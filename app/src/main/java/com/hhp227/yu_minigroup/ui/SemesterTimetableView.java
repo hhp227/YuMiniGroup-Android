@@ -14,7 +14,9 @@ import java.util.List;
 public class SemesterTimetableView extends LinearLayout {
     private static final String COLOR_HEADER_CELL = "#FAF4C0";
 
-    private static final String COLOR_DATA_CELL = "#EAEAEA";
+    private static final String COLOR_DATA_CELL = "#F1F1F1";
+
+    private OnCellClickListener mOnCellClickListener;
 
     public SemesterTimetableView(Context context) {
         this(context, null);
@@ -23,6 +25,10 @@ public class SemesterTimetableView extends LinearLayout {
     public SemesterTimetableView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setOrientation(VERTICAL);
+    }
+
+    public void setOnCellClickListener(OnCellClickListener onCellClickListener) {
+        mOnCellClickListener = onCellClickListener;
     }
 
     /*행 단위의 텍스트 리스트로 학기 시간표를 그려준다. 첫번째 행은 요일 헤더*/
@@ -51,6 +57,13 @@ public class SemesterTimetableView extends LinearLayout {
         textView.setGravity(Gravity.CENTER);
         textView.setBackgroundColor(Color.parseColor(backgroundColor));
         textView.setTextSize(10);
+        if (!text.isEmpty()) {
+            textView.setOnClickListener(v -> {
+                if (mOnCellClickListener != null) {
+                    mOnCellClickListener.onCellClick(text);
+                }
+            });
+        }
         return textView;
     }
 
@@ -60,5 +73,9 @@ public class SemesterTimetableView extends LinearLayout {
 
         params.setMargins(1, 1, 1, 1);
         return params;
+    }
+
+    public interface OnCellClickListener {
+        void onCellClick(String text);
     }
 }

@@ -3,6 +3,14 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <data>
+        <import type="android.view.View" />
+
+        <variable
+                name="viewModel"
+                type="com.hhp227.yu_minigroup.viewmodel.SemesterTimeTableViewModel" />
+    </data>
+
     <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -17,22 +25,21 @@
                 android:elevation="3dp"
                 app:cardCornerRadius="4dp">
 
-            <LinearLayout
-                    android:id="@+id/ll_timetable"
+            <com.hhp227.yu_minigroup.ui.SemesterTimetableView
+                    android:id="@+id/semester_timetable_view"
                     android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical">
-
-            </LinearLayout>
+                    android:layout_height="wrap_content"
+                    app:semesterTimetable="@{viewModel.itemList}" />
 
             <ProgressBar
                     android:id="@+id/pb_group"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center" />
+                    android:layout_gravity="center"
+                    android:visibility="@{viewModel.isLoading() ? View.VISIBLE : View.GONE}" />
 
         </androidx.cardview.widget.CardView>
 
     </ScrollView>
 
-</layout>
+</layout>
