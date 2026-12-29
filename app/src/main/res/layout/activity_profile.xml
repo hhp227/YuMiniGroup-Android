@@ -312,6 +312,62 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="2px" />
 
+                            <LinearLayout
+                                    android:orientation="vertical"
+                                    android:background="#FFFFFF"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content">
+
+                                <TextView
+                                        android:gravity="bottom|start"
+                                        android:background="#EEEEEE"
+                                        android:paddingStart="10dp"
+                                        android:paddingEnd="10dp"
+                                        android:paddingBottom="5dp"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="40dp"
+                                        android:text="@string/profile_visibility" />
+
+                                <androidx.appcompat.widget.SwitchCompat
+                                        android:id="@+id/sw_department_public"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="48dp"
+                                        android:checked="@{viewModel.visibility.departmentPublic}"
+                                        android:enabled="@{viewModel.visibility != null}"
+                                        android:onCheckedChanged="@{(view, isChecked) -> viewModel.setDepartmentPublic(isChecked)}"
+                                        android:paddingStart="20dp"
+                                        android:paddingEnd="20dp"
+                                        android:saveEnabled="false"
+                                        android:text="@string/profile_department_public" />
+
+                                <androidx.appcompat.widget.SwitchCompat
+                                        android:id="@+id/sw_user_number_public"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="48dp"
+                                        android:checked="@{viewModel.visibility.userNumberPublic}"
+                                        android:enabled="@{viewModel.visibility != null}"
+                                        android:onCheckedChanged="@{(view, isChecked) -> viewModel.setUserNumberPublic(isChecked)}"
+                                        android:paddingStart="20dp"
+                                        android:paddingEnd="20dp"
+                                        android:saveEnabled="false"
+                                        android:text="@string/profile_user_number_public" />
+
+                                <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:paddingStart="20dp"
+                                        android:paddingEnd="20dp"
+                                        android:paddingBottom="15dp"
+                                        android:text="@string/profile_visibility_description"
+                                        android:textSize="12sp" />
+
+                            </LinearLayout>
+
+                            <View
+                                    android:background="@android:color/darker_gray"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="2px" />
+
                         </LinearLayout>
 
                         <FrameLayout

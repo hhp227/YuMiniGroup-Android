@@ -21,4 +21,10 @@ public class MemberItem {
         this.div = div;
         this.regDate = regDate;
     }
+
+    // 학과와 입학년도 중 있는 것만 잇는다 (예: 컴퓨터학부 · 21학번)
+    public String getSchoolInfo() {
+        boolean hasDept = dept != null && !dept.isEmpty();
+        return hasDept && stuNum != null ? dept + " · " + stuNum : hasDept ? dept : stuNum;
+    }
 }

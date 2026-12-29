@@ -3,13 +3,17 @@ package com.hhp227.yu_minigroup.data.remote;
 import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.NonNull;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.database.*;
 import com.hhp227.yu_minigroup.dto.MemberItem;
+import com.hhp227.yu_minigroup.dto.ProfileVisibility;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.DateUtil;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -143,6 +147,66 @@ public class UserRemoteDataSource {
                 callback.onFailure(databaseError.toException());
             }
         });
+    }
+
+    /**
+     * 멤버 정보 창에 보여줄 학과, 입학년도, 역할, 가입일. 없거나 읽지 못한 값은 null이다.
+     * 전화번호처럼 보여주지 않는 값까지 내려받지 않도록 Users/{uid} 전체 대신 필요한 항목만 읽는다.
+     */
+    public void getMemberInfo(String groupKey, String uid, Callback callback) {
+        DatabaseReference userReference = FirebaseDatabase.getInstance().getReference("Users").child(uid);
+        DatabaseReference groupReference = FirebaseDatabase.getInstance().getReference("Groups").child(groupKey);
+        Task<DataSnapshot> department = getIfPublic(userReference, "department", ProfileVisibility.DEPARTMENT_PUBLIC);
+        Task<DataSnapshot> userNumber = getIfPublic(userReference, "userNumber", ProfileVisibility.USER_NUMBER_PUBLIC);
+        Task<DataSnapshot> authorUid = groupReference.child("authorUid").get();
+        Task<DataSnapshot> groupTimestamp = groupReference.child("timestamp").get();
+        Task<DataSnapshot> joinTime = groupReference.child("joinTimes").child(uid).get();
+
+        callback.onLoading();
+        Tasks.whenAllComplete(department, userNumber, authorUid, groupTimestamp, joinTime).addOnSuccessListener(tasks -> {
+            boolean isAuthor = uid.equals(getValue(authorUid));
+            Object time = getValue(joinTime);
+
+            // 가입 시각을 기록하기 전에 만든 그룹이면 그룹을 만든 사람만 그룹 생성 시각으로 대신한다
+            if (time == null && isAuthor) {
+                time = getValue(groupTimestamp);
+            }
+            callback.onSuccess(new MemberItem(
+                    uid,
+                    null,
+                    null,
+                    getAdmissionYear(getValue(userNumber)),
+                    getValue(department) instanceof String ? ((String) getValue(department)).trim() : null,
+                    isAuthor ? "운영자" : null,
+                    time instanceof Long && (Long) time > 0 ? DateUtil.getShortDateString((Long) time) : null
+            ));
+        });
+    }
+
+    // 본인이 비공개로 바꾼 값은 읽지 않는다. 공개 여부를 확인하지 못해도 읽지 않는다
+    private static Task<DataSnapshot> getIfPublic(DatabaseReference userReference, String name, String visibilityName) {
+        return userReference.child(visibilityName).get().continueWithTask(task -> {
+            if (Boolean.FALSE.equals(task.getResult().getValue())) {
+                return Tasks.forResult(null);
+            } else {
+                return userReference.child(name).get();
+            }
+        });
+    }
+
+    private static Object getValue(Task<DataSnapshot> task) {
+        return task.isSuccessful() && task.getResult() != null ? task.getResult().getValue() : null;
+    }
+
+    /**
+     * 학번 전체는 보여주지 않고 입학년도만 쓴다 (예: 2021123456 → 21학번).
+     * 연도로 시작하는 10자리가 아니면 입학년도를 알 수 없으므로 null을 돌려준다.
+     */
+    private static String getAdmissionYear(Object userNumber) {
+        String number = String.valueOf(userNumber).trim();
+
+        return number.matches("(19|20)\\d{8}") && Integer.parseInt(number.substring(0, 4)) <= Calendar.getInstance().get(Calendar.YEAR)
+                ? number.substring(2, 4) + "학번" : null;
     }
 
     /**

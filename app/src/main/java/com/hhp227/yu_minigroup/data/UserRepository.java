@@ -38,6 +38,10 @@ public class UserRepository {
         mUserRemoteDataSource.getUserName(uid, callback);
     }
 
+    public void getMemberInfo(String groupKey, String uid, Callback callback) {
+        mUserRemoteDataSource.getMemberInfo(groupKey, uid, callback);
+    }
+
     public void getUserList(int limit, Callback callback) {
         mUserRemoteDataSource.getUserList(limit, callback);
     }

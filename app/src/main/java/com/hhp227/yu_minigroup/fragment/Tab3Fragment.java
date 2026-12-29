@@ -64,6 +64,7 @@ public class Tab3Fragment extends Fragment implements OnFragmentTab3EventListene
             args.putString("uid", uid);
             args.putString("name", name);
             args.putString("value", value);
+            args.putString("key", requireArguments().getString("key"));
             newFragment.setArguments(args);
             newFragment.show(getChildFragmentManager(), "dialog");
         });

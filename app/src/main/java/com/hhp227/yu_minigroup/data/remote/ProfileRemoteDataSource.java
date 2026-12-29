@@ -5,9 +5,11 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.storage.FirebaseStorage;
 import com.hhp227.yu_minigroup.app.EndPoint;
+import com.hhp227.yu_minigroup.dto.ProfileVisibility;
 import com.hhp227.yu_minigroup.helper.Callback;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -29,6 +31,17 @@ public class ProfileRemoteDataSource {
         callback.onLoading();
         FirebaseDatabase.getInstance().getReference("Users").child(uid).get()
                 .addOnSuccessListener((DataSnapshot dataSnapshot) -> callback.onSuccess((Map<String, Object>) dataSnapshot.getValue()))
+                .addOnFailureListener(callback::onFailure);
+    }
+
+    public void updateProfileVisibility(String uid, ProfileVisibility visibility, Callback callback) {
+        Map<String, Object> childUpdates = new HashMap<>();
+
+        childUpdates.put(ProfileVisibility.DEPARTMENT_PUBLIC, visibility.isDepartmentPublic());
+        childUpdates.put(ProfileVisibility.USER_NUMBER_PUBLIC, visibility.isUserNumberPublic());
+        callback.onLoading();
+        FirebaseDatabase.getInstance().getReference("Users").child(uid).updateChildren(childUpdates)
+                .addOnSuccessListener(unused -> callback.onSuccess(visibility))
                 .addOnFailureListener(callback::onFailure);
     }
 

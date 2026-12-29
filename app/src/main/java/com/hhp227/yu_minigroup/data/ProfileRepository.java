@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 
 import com.hhp227.yu_minigroup.data.local.AuthLocalDataSource;
 import com.hhp227.yu_minigroup.data.remote.ProfileRemoteDataSource;
+import com.hhp227.yu_minigroup.dto.ProfileVisibility;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 
@@ -32,6 +33,46 @@ public class ProfileRepository {
 
         if (user != null && user.getUid() != null) {
             mProfileRemoteDataSource.getSchoolProfile(user.getUid(), storeProfile(callback));
+        } else {
+            callback.onFailure(new Exception("로그인이 필요합니다."));
+        }
+    }
+
+    public void getProfileVisibility(Callback callback) {
+        User user = mAuthLocalDataSource.getUser();
+
+        if (user != null && user.getUid() != null) {
+            mProfileRemoteDataSource.getSchoolProfile(user.getUid(), new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    Map<String, Object> profile = (Map<String, Object>) data;
+
+                    callback.onSuccess(new ProfileVisibility(
+                            profile == null || !Boolean.FALSE.equals(profile.get(ProfileVisibility.DEPARTMENT_PUBLIC)),
+                            profile == null || !Boolean.FALSE.equals(profile.get(ProfileVisibility.USER_NUMBER_PUBLIC))
+                    ));
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    callback.onFailure(throwable);
+                }
+
+                @Override
+                public void onLoading() {
+                    callback.onLoading();
+                }
+            });
+        } else {
+            callback.onFailure(new Exception("로그인이 필요합니다."));
+        }
+    }
+
+    public void updateProfileVisibility(ProfileVisibility visibility, Callback callback) {
+        User user = mAuthLocalDataSource.getUser();
+
+        if (user != null && user.getUid() != null) {
+            mProfileRemoteDataSource.updateProfileVisibility(user.getUid(), visibility, callback);
         } else {
             callback.onFailure(new Exception("로그인이 필요합니다."));
         }

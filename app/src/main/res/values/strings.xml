@@ -76,4 +76,9 @@
     <string name="chat_file_send_message">%1$s (%2$s)\n이 파일을 보낼까요?</string>
     <string name="chat_file_open_message">%1$s (%2$s)\n브라우저에서 파일을 내려받습니다. 모르는 사람이 보낸 파일은 주의해 주세요.</string>
     <string name="chat_file_open_failed">파일을 열 수 없습니다.</string>
+    <string name="member_join_date">%1$s 가입</string>
+    <string name="profile_visibility">멤버 정보 공개 설정</string>
+    <string name="profile_department_public">학과 공개</string>
+    <string name="profile_user_number_public">학번 공개</string>
+    <string name="profile_visibility_description">소모임의 멤버 정보 창에서 다른 사람에게 보여줄지 정합니다. 학번은 입학년도만 보이며(예: 21학번), 내 프로필에는 항상 표시됩니다.</string>
 </resources>
