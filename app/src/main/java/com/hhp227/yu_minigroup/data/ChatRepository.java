@@ -1,6 +1,7 @@
 package com.hhp227.yu_minigroup.data;
 
 import com.hhp227.yu_minigroup.data.remote.ChatRemoteDataSource;
+import com.hhp227.yu_minigroup.dto.LocalFile;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 
@@ -37,6 +38,22 @@ public class ChatRepository {
 
     public String sendMessage(User user, String receiver, boolean isGroupChat, String text) {
         return mChatRemoteDataSource.sendMessage(user, receiver, isGroupChat, text);
+    }
+
+    public void addChatImage(String uid, byte[] imageData, Callback callback) {
+        mChatRemoteDataSource.addChatImage(uid, imageData, callback);
+    }
+
+    public String sendImageMessage(User user, String receiver, boolean isGroupChat, String text, String imageUrl, Callback callback) {
+        return mChatRemoteDataSource.sendImageMessage(user, receiver, isGroupChat, text, imageUrl, callback);
+    }
+
+    public void addChatFile(String uid, LocalFile file, Callback callback) {
+        mChatRemoteDataSource.addChatFile(uid, file, callback);
+    }
+
+    public String sendFileMessage(User user, String receiver, boolean isGroupChat, String text, LocalFile file, String fileUrl, Callback callback) {
+        return mChatRemoteDataSource.sendFileMessage(user, receiver, isGroupChat, text, file, fileUrl, callback);
     }
 
     public void leaveChatRoom(String currentUserUid, String receiver, Callback callback) {

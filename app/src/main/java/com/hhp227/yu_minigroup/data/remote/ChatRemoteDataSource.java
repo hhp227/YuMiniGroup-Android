@@ -1,5 +1,6 @@
 package com.hhp227.yu_minigroup.data.remote;
 
+import android.net.Uri;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -12,7 +13,12 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageMetadata;
+import com.google.firebase.storage.StorageReference;
+import com.google.firebase.storage.UploadTask;
 import com.hhp227.yu_minigroup.dto.ChatRoomItem;
+import com.hhp227.yu_minigroup.dto.LocalFile;
 import com.hhp227.yu_minigroup.dto.MessageItem;
 import com.hhp227.yu_minigroup.dto.ReadStatus;
 import com.hhp227.yu_minigroup.dto.User;
@@ -29,6 +35,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ChatRemoteDataSource {
     // 채팅 목록에서 안 읽은 메시지를 세는 범위. 화면에는 99+까지만 표시한다
     private static final int UNREAD_LIMIT = 100;
+
+    // 기본값(10분)이면 연결이 끊겼을 때 전송 중 상태가 너무 오래 이어진다
+    private static final long MAX_UPLOAD_RETRY_MILLIS = 60 * 1000;
 
     private final DatabaseReference mDatabaseReference = FirebaseDatabase.getInstance().getReference("Messages");
 
@@ -489,19 +498,103 @@ public class ChatRemoteDataSource {
 
     // 보낸 메시지의 key를 반환한다. 실시간 수신으로 되돌아오는 같은 메시지를 거르는 데 쓴다
     @Nullable
+    /**
+     * 채팅 이미지를 Storage에 올리고 다운로드 URL을 돌려준다.
+     */
+    public void addChatImage(String uid, byte[] imageData, Callback callback) {
+        StorageReference storageReference = createStorageReference(uid, ".jpg");
+
+        callback.onLoading();
+        getDownloadUrl(storageReference, storageReference.putBytes(imageData), callback);
+    }
+
+    /**
+     * 채팅 파일을 Storage에 올리고 다운로드 URL을 돌려준다.
+     */
+    public void addChatFile(String uid, LocalFile file, Callback callback) {
+        int dotIndex = file.getName().lastIndexOf('.');
+        String extension = dotIndex >= 0 ? file.getName().substring(dotIndex) : "";
+        StorageReference storageReference = createStorageReference(uid, extension.matches("\\.[A-Za-z0-9]{1,10}") ? extension : "");
+        // 브라우저가 파일을 바로 열지 않고 원래 이름으로 내려받게 한다
+        StorageMetadata metadata = new StorageMetadata.Builder()
+                .setContentType(file.getMimeType())
+                .setContentDisposition("attachment; filename*=UTF-8''" + Uri.encode(file.getName()))
+                .build();
+
+        callback.onLoading();
+        getDownloadUrl(storageReference, storageReference.putFile(file.getUri(), metadata), callback);
+    }
+
+    // 새 폴더는 Storage 규칙을 따로 열어야 하므로 이미 쓰고 있는 유저별 이미지 폴더에 올린다
+    private StorageReference createStorageReference(String uid, String extension) {
+        FirebaseStorage firebaseStorage = FirebaseStorage.getInstance();
+
+        firebaseStorage.setMaxUploadRetryTimeMillis(MAX_UPLOAD_RETRY_MILLIS);
+        return firebaseStorage.getReference("article_images")
+                .child(uid)
+                .child("chat_" + System.currentTimeMillis() + extension);
+    }
+
+    private void getDownloadUrl(StorageReference storageReference, UploadTask uploadTask, Callback callback) {
+        uploadTask.continueWithTask(task -> {
+                    if (!task.isSuccessful() && task.getException() != null) {
+                        throw task.getException();
+                    }
+                    return storageReference.getDownloadUrl();
+                })
+                .addOnSuccessListener(uri -> callback.onSuccess(uri.toString()))
+                .addOnFailureListener(callback::onFailure);
+    }
+
     public String sendMessage(User user, String receiver, boolean isGroupChat, String text) {
+        return sendMessage(user, receiver, isGroupChat, createMessageMap(user, text, "text"), null);
+    }
+
+    /**
+     * 서버가 메시지를 거절하면 callback.onFailure를 부른다.
+     */
+    public String sendImageMessage(User user, String receiver, boolean isGroupChat, String text, String imageUrl, Callback callback) {
+        Map<String, Object> map = createMessageMap(user, text, "image");
+
+        map.put("image", imageUrl);
+        return sendMessage(user, receiver, isGroupChat, map, callback);
+    }
+
+    /**
+     * 서버가 메시지를 거절하면 callback.onFailure를 부른다.
+     */
+    public String sendFileMessage(User user, String receiver, boolean isGroupChat, String text, LocalFile file, String fileUrl, Callback callback) {
+        Map<String, Object> map = createMessageMap(user, text, "file");
+
+        map.put("fileUrl", fileUrl);
+        map.put("fileName", file.getName());
+        map.put("fileSize", file.getSize());
+        return sendMessage(user, receiver, isGroupChat, map, callback);
+    }
+
+    private Map<String, Object> createMessageMap(User user, String text, String type) {
         Map<String, Object> map = new HashMap<>();
 
         map.put("from", user.getUid());
         map.put("name", user.getName());
         map.put("message", text);
-        map.put("type", "text");
+        map.put("type", type);
         map.put("seen", false);
         map.put("timestamp", System.currentTimeMillis());
+        return map;
+    }
+
+    private String sendMessage(User user, String receiver, boolean isGroupChat, Map<String, Object> map, @Nullable Callback callback) {
+        DatabaseReference.CompletionListener completionListener = (databaseError, databaseReference) -> {
+            if (databaseError != null && callback != null) {
+                callback.onFailure(databaseError.toException());
+            }
+        };
+
         if (isGroupChat) {
             DatabaseReference messageReference = mDatabaseReference.child(receiver).push();
 
-            messageReference.setValue(map);
+            messageReference.setValue(map, completionListener);
             return messageReference.getKey();
         } else {
             String receiverPath = receiver + "/" + user.getUid() + "/";
@@ -514,7 +607,7 @@ public class ChatRemoteDataSource {
             }
             messageMap.put(receiverPath.concat(pushId), map);
             messageMap.put(senderPath.concat(pushId), map);
-            mDatabaseReference.updateChildren(messageMap);
+            mDatabaseReference.updateChildren(messageMap, completionListener);
             return pushId;
         }
     }

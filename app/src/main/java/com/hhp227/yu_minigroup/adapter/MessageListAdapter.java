@@ -1,6 +1,7 @@
 package com.hhp227.yu_minigroup.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -25,9 +26,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     private final String mUid;
 
-    public MessageListAdapter(List<MessageItem> messageItems, String uid) {
+    private final OnAttachmentClickListener mOnAttachmentClickListener;
+
+    public MessageListAdapter(List<MessageItem> messageItems, String uid, OnAttachmentClickListener onAttachmentClickListener) {
         this.mMessageItems = messageItems;
         this.mUid = uid;
+        this.mOnAttachmentClickListener = onAttachmentClickListener;
     }
 
     public void submitList(List<MessageItem> messageItems) {
@@ -102,6 +106,20 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 || !messageItem.getFrom().equals(mMessageItems.get(position + 1).getFrom());
     }
 
+    /*아직 올리지 못한 이미지와 파일은 열 수 없다*/
+    private void bindAttachmentClick(View imageView, View fileView, MessageItem messageItem) {
+        imageView.setOnClickListener(view -> mOnAttachmentClickListener.onImageClick(messageItem));
+        imageView.setClickable(messageItem.getImage() != null);
+        fileView.setOnClickListener(view -> mOnAttachmentClickListener.onFileClick(messageItem));
+        fileView.setClickable(messageItem.getFileUrl() != null);
+    }
+
+    public interface OnAttachmentClickListener {
+        void onImageClick(MessageItem messageItem);
+
+        void onFileClick(MessageItem messageItem);
+    }
+
     public class MessageListLeftHolder extends RecyclerView.ViewHolder {
         private final MessageItemLeftBinding mBinding;
 
@@ -117,6 +135,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));
             mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
+            bindAttachmentClick(mBinding.ivImage, mBinding.messageFile.getRoot(), messageItem);
             mBinding.executePendingBindings();
         }
     }
@@ -136,6 +155,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             mBinding.setSeparated(isSeparated(getAdapterPosition(), messageItem));
             mBinding.setTimestampVisible(isTimestampVisible(getAdapterPosition(), messageItem));
             mBinding.setCookie(AppController.getInstance().getCookieManager().getCookie(EndPoint.LOGIN));
+            bindAttachmentClick(mBinding.ivImage, mBinding.messageFile.getRoot(), messageItem);
             mBinding.executePendingBindings();
         }
     }

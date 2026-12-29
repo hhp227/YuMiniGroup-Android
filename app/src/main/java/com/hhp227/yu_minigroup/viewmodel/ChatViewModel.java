@@ -1,5 +1,6 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
+import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -11,14 +12,19 @@ import androidx.lifecycle.ViewModel;
 
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.data.ChatRepository;
+import com.hhp227.yu_minigroup.data.FileRepository;
+import com.hhp227.yu_minigroup.data.ImageRepository;
 import com.hhp227.yu_minigroup.data.NotificationRepository;
+import com.hhp227.yu_minigroup.dto.LocalFile;
 import com.hhp227.yu_minigroup.dto.MessageItem;
 import com.hhp227.yu_minigroup.dto.ReadStatus;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.NotificationHelper;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
+import com.hhp227.yu_minigroup.helper.StorageCleaner;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -28,6 +34,8 @@ import java.util.Set;
 
 public class ChatViewModel extends ViewModel {
     private static final int LIMIT = 15;
+
+    private static final int LOCAL_IMAGE_LIMIT = 120;
 
     public final MutableLiveData<String> inputMessage;
 
@@ -39,9 +47,25 @@ public class ChatViewModel extends ViewModel {
 
     private final MutableLiveData<Boolean> mIsLeft = new MutableLiveData<>(false);
 
+    private final MutableLiveData<List<Uri>> mLocalImageList = new MutableLiveData<>(Collections.emptyList());
+
+    // 한 번에 한 장만 보낼 수 있다
+    private final MutableLiveData<Uri> mSelectedImage = new MutableLiveData<>();
+
+    // 골랐지만 아직 보낼지 확인하지 않은 파일
+    private final MutableLiveData<LocalFile> mSelectedFile = new MutableLiveData<>();
+
+    private final MutableLiveData<InputSelector> mInputSelector = new MutableLiveData<>(InputSelector.NONE);
+
+    private final MutableLiveData<Boolean> mSending = new MutableLiveData<>(false);
+
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
     private final ChatRepository mChatRepository = new ChatRepository();
+
+    private final ImageRepository mImageRepository = new ImageRepository();
+
+    private final FileRepository mFileRepository = new FileRepository();
 
     private final NotificationRepository mNotificationRepository = new NotificationRepository();
 
@@ -57,6 +81,13 @@ public class ChatViewModel extends ViewModel {
 
     // 실시간 수신, 내가 보낸 메시지, 페이지 조회에서 같은 메시지가 겹치지 않도록 거른다
     private final Set<String> mMessageKeys = new HashSet<>();
+
+    // 업로드 중이거나 업로드에 실패한 이미지, 파일 메시지. 목록의 맨 아래에 보여준다
+    private MessageItem mPendingItem;
+
+    private boolean mIsLocalImageLoading;
+
+    private boolean mIsLocalImageEndReached;
 
     private boolean mIsInitialPageLoading;
 
@@ -105,6 +136,26 @@ public class ChatViewModel extends ViewModel {
         return mSavedStateHandle.getLiveData("messageFormState");
     }
 
+    public LiveData<List<Uri>> getLocalImageList() {
+        return mLocalImageList;
+    }
+
+    public LiveData<Uri> getSelectedImage() {
+        return mSelectedImage;
+    }
+
+    public LiveData<LocalFile> getSelectedFile() {
+        return mSelectedFile;
+    }
+
+    public LiveData<InputSelector> getInputSelector() {
+        return mInputSelector;
+    }
+
+    public LiveData<Boolean> getSending() {
+        return mSending;
+    }
+
     public boolean hasRequestedMore() {
         return mHasRequestedMore;
     }
@@ -143,25 +194,104 @@ public class ChatViewModel extends ViewModel {
         }
     }
 
+    // 사진은 열 때마다 새로 읽어 방금 찍은 사진도 보이게 한다
+    public void showSelector(InputSelector inputSelector) {
+        mInputSelector.setValue(inputSelector);
+        if (inputSelector == InputSelector.IMAGE) {
+            fetchLocalImageList(0);
+        }
+    }
+
+    public void hideSelector() {
+        mInputSelector.setValue(InputSelector.NONE);
+    }
+
+    public void fetchMoreLocalImages() {
+        if (!mIsLocalImageEndReached) {
+            fetchLocalImageList(mLocalImageList.getValue().size());
+        }
+    }
+
+    // 이미 선택한 사진이면 선택을 푼다
+    public void toggleImage(Uri image) {
+        mSelectedImage.setValue(image.equals(mSelectedImage.getValue()) ? null : image);
+    }
+
     public void actionSend() {
-        String message = inputMessage.getValue();
+        String message = inputMessage.getValue() != null ? inputMessage.getValue().trim() : "";
+        Uri image = mSelectedImage.getValue();
 
-        if (TextUtils.isEmpty(message) || message.trim().length() == 0) {
-            mSavedStateHandle.set("messageFormState", new InputMessageFormState("메시지를 입력하세요."));
-            return;
+        if (!mSending.getValue()) {
+            hideSelector();
+            if (message.isEmpty() && image == null) {
+                mSavedStateHandle.set("messageFormState", new InputMessageFormState("메시지를 입력하세요."));
+            } else if (mReceiver == null) {
+                mSavedStateHandle.set("messageFormState", new InputMessageFormState("채팅 대상 정보가 없습니다."));
+            } else {
+                inputMessage.setValue("");
+                if (image != null) {
+                    mSelectedImage.setValue(null);
+                    sendImage(message, image);
+                } else {
+                    String key = mChatRepository.sendMessage(getUser(), mReceiver, mIsGroupChat, message);
+
+                    // 전송에 실패해 남겨 둔 메시지는 다음 메시지를 보낼 때 치운다
+                    mPendingItem = null;
+                    addSentMessage(key, createMessageItem(message, "text"));
+                }
+            }
         }
-        if (mReceiver == null) {
+    }
+
+    public void selectFile(Uri uri) {
+        mFileRepository.getFile(uri, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                mSelectedFile.setValue((LocalFile) data);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                mSavedStateHandle.set("messageFormState", new InputMessageFormState(throwable instanceof IOException ? throwable.getMessage() : "파일을 읽을 수 없습니다."));
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    public void clearSelectedFile() {
+        mSelectedFile.setValue(null);
+    }
+
+    public void sendFile(LocalFile file) {
+        if (mSending.getValue()) {
+            mSavedStateHandle.set("messageFormState", new InputMessageFormState("전송 중입니다. 잠시 후 다시 시도해 주세요."));
+        } else if (mReceiver == null) {
             mSavedStateHandle.set("messageFormState", new InputMessageFormState("채팅 대상 정보가 없습니다."));
-            return;
-        }
-        String trimmedMessage = message.trim();
+        } else {
+            MessageItem messageItem = createMessageItem(MessageItem.toFileMessage(file.getName()), "file");
 
-        String key = mChatRepository.sendMessage(getUser(), mReceiver, mIsGroupChat, trimmedMessage);
+            messageItem.setFileName(file.getName());
+            messageItem.setFileSize(file.getSize());
+            addPendingItem(messageItem);
+            mChatRepository.addChatFile(getUser().getUid(), file, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    sendFileMessage(messageItem, file, (String) data);
+                }
 
-        if (key != null && mMessageKeys.add(key)) {
-            addSentMessage(key, trimmedMessage);
+                @Override
+                public void onFailure(Throwable throwable) {
+                    onSendFailure(messageItem, "");
+                }
+
+                @Override
+                public void onLoading() {
+                }
+            });
         }
-        inputMessage.setValue("");
     }
 
     public void leaveChatRoom() {
@@ -182,20 +312,188 @@ public class ChatViewModel extends ViewModel {
         });
     }
 
-    private void addSentMessage(String key, String message) {
-        User user = getUser();
-        MessageItem messageItem = new MessageItem(user.getUid(), user.getName(), message, "text", false, System.currentTimeMillis());
+    private void fetchLocalImageList(int offset) {
+        if (!mIsLocalImageLoading) {
+            mIsLocalImageLoading = true;
+            mImageRepository.getImageList(offset, LOCAL_IMAGE_LIMIT, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    List<Uri> imageList = offset > 0 ? new ArrayList<>(mLocalImageList.getValue()) : new ArrayList<>();
 
-        messageItem.setKey(key);
-        mMessageItems.add(messageItem);
+                    imageList.addAll((List<Uri>) data);
+                    mIsLocalImageLoading = false;
+                    mIsLocalImageEndReached = ((List<Uri>) data).size() < LOCAL_IMAGE_LIMIT;
+                    mLocalImageList.setValue(imageList);
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    mIsLocalImageLoading = false;
+                    mSavedStateHandle.set("messageFormState", new InputMessageFormState("사진을 불러오지 못했습니다."));
+                }
+
+                @Override
+                public void onLoading() {
+                }
+            });
+        }
+    }
+
+    private void sendImage(String text, Uri image) {
+        MessageItem messageItem = createMessageItem(MessageItem.toImageMessage(text), "image");
+
+        messageItem.setLocalImage(image.toString());
+        addPendingItem(messageItem);
+        mImageRepository.compressImage(image, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                uploadImage(messageItem, text, (byte[]) data);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                onSendFailure(messageItem, text);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    private void addPendingItem(MessageItem messageItem) {
+        messageItem.setSending(true);
+        mPendingItem = messageItem;
+        mSending.setValue(true);
         updateMessageItemList();
-        mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size(), false, false));
+        mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size() + 1, false, false));
+    }
+
+    private void uploadImage(MessageItem messageItem, String text, byte[] imageData) {
+        mChatRepository.addChatImage(getUser().getUid(), imageData, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                sendImageMessage(messageItem, text, (String) data);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                onSendFailure(messageItem, text);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+    }
+
+    private void sendImageMessage(MessageItem messageItem, String text, String imageUrl) {
+        String key = mChatRepository.sendImageMessage(getUser(), mReceiver, mIsGroupChat, messageItem.getMessage(), imageUrl, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                StorageCleaner.delete(imageUrl);
+                onSendFailure(messageItem, text);
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+
+        messageItem.setImage(imageUrl);
+        onSendRequested(key, messageItem, text);
+    }
+
+    private void sendFileMessage(MessageItem messageItem, LocalFile file, String fileUrl) {
+        String key = mChatRepository.sendFileMessage(getUser(), mReceiver, mIsGroupChat, messageItem.getMessage(), file, fileUrl, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                StorageCleaner.delete(fileUrl);
+                onSendFailure(messageItem, "");
+            }
+
+            @Override
+            public void onLoading() {
+            }
+        });
+
+        messageItem.setFileUrl(fileUrl);
+        onSendRequested(key, messageItem, "");
+    }
+
+    // 업로드가 끝나 메시지를 보냈으면 전송 중이던 항목을 보낸 메시지로 바꾼다
+    private void onSendRequested(String key, MessageItem messageItem, String text) {
+        if (key != null) {
+            messageItem.setSending(false);
+            messageItem.setTimestamp(System.currentTimeMillis());
+            mPendingItem = null;
+            mSending.setValue(false);
+            addSentMessage(key, messageItem);
+        } else {
+            onSendFailure(messageItem, text);
+        }
+    }
+
+    // 실패한 메시지는 표시를 바꿔 남겨 두고, 그사이 새로 쓴 글이 없으면 입력했던 글을 되돌린다
+    private void onSendFailure(MessageItem messageItem, String text) {
+        messageItem.setSending(false);
+        messageItem.setFailed(true);
+        // 이미 보낸 뒤에 서버가 거절한 것이면 그사이 새로 보내는 메시지가 있을 수 있다
+        if (messageItem == mPendingItem) {
+            mSending.setValue(false);
+        }
+        if (TextUtils.isEmpty(inputMessage.getValue())) {
+            inputMessage.setValue(text);
+        }
+        updateMessageItemList();
+        mSavedStateHandle.set("messageFormState", new InputMessageFormState(messageItem.isFile() ? "파일을 보내지 못했습니다." : "이미지를 보내지 못했습니다."));
+    }
+
+    private MessageItem createMessageItem(String message, String type) {
+        User user = getUser();
+
+        return new MessageItem(user.getUid(), user.getName(), message, type, false, System.currentTimeMillis());
+    }
+
+    private void addSentMessage(String key, MessageItem messageItem) {
+        if (key != null) {
+            messageItem.setKey(key);
+            if (mMessageKeys.add(key)) {
+                mMessageItems.add(messageItem);
+            } else {
+                // 실시간 수신이 먼저 추가했으면 기기의 사진을 가진 쪽으로 바꾼다
+                for (int i = mMessageItems.size() - 1; i >= 0; i--) {
+                    if (key.equals(mMessageItems.get(i).getKey())) {
+                        mMessageItems.set(i, messageItem);
+                    }
+                }
+            }
+            updateMessageItemList();
+            mScrollEvent.setValue(new ScrollEvent(true, 0, mMessageItems.size(), false, false));
+        }
     }
 
     private void updateMessageItemList() {
         updateUnreadCount();
-        mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+        publishMessageItemList();
         markAsRead();
+    }
+
+    private void publishMessageItemList() {
+        List<MessageItem> messageItemList = new ArrayList<>(mMessageItems);
+
+        if (mPendingItem != null) {
+            messageItemList.add(mPendingItem);
+        }
+        mMessageItemList.setValue(messageItemList);
     }
 
     // 표시할 값이 바뀐 메시지가 있으면 true
@@ -233,7 +531,7 @@ public class ChatViewModel extends ViewModel {
             public <T> void onSuccess(T data) {
                 mReadStatus = (ReadStatus) data;
                 if (updateUnreadCount()) {
-                    mMessageItemList.setValue(new ArrayList<>(mMessageItems));
+                    publishMessageItemList();
                 }
             }
 
@@ -260,7 +558,7 @@ public class ChatViewModel extends ViewModel {
                 entry.getValue().setKey(entry.getKey());
                 mMessageItems.add(entry.getValue());
                 updateMessageItemList();
-                mScrollEvent.setValue(new ScrollEvent(false, 1, mMessageItems.size(), false, true));
+                mScrollEvent.setValue(new ScrollEvent(false, 1, mMessageItemList.getValue().size(), false, true));
             }
 
             @Override
@@ -343,6 +641,11 @@ public class ChatViewModel extends ViewModel {
             public void onLoading() {
             }
         });
+    }
+
+    // 키보드 자리에 펼치는 선택 칸
+    public enum InputSelector {
+        NONE, EMOJI, IMAGE
     }
 
     public static final class ScrollEvent {

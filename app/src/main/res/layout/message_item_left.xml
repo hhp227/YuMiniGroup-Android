@@ -88,17 +88,49 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content">
 
-                    <TextView
-                            android:id="@+id/tv_message"
+                    <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="4dp"
                             android:layout_weight="4.5"
-                            android:background="@drawable/bg_other_msg"
-                            android:padding="9dp"
-                            android:text="@{messageItem.message}"
-                            android:textColor="#434343"
-                            android:textSize="16dp" />
+                            android:gravity="start"
+                            android:orientation="vertical">
+
+                        <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:visibility="@{messageItem.displayImage != null ? View.VISIBLE : View.GONE}">
+
+                            <ImageView
+                                    android:id="@+id/iv_image"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="220dp"
+                                    android:background="@drawable/bg_chat_image"
+                                    android:contentDescription="@string/chat_image"
+                                    android:minWidth="220dp"
+                                    android:scaleType="centerCrop"
+                                    app:roundedImage="@{messageItem.displayImage}" />
+
+                        </FrameLayout>
+
+                        <include
+                                android:id="@+id/message_file"
+                                layout="@layout/message_file"
+                                app:messageItem="@{messageItem}" />
+
+                        <TextView
+                                android:id="@+id/tv_message"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_other_msg"
+                                android:padding="9dp"
+                                android:text="@{messageItem.displayMessage}"
+                                android:textColor="#434343"
+                                android:textSize="16dp"
+                                android:visibility="@{messageItem.bubbleVisible ? View.VISIBLE : View.GONE}" />
+
+                    </LinearLayout>
 
                     <LinearLayout
                             android:layout_width="wrap_content"

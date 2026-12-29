@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+        <import type="android.view.View" />
+
+        <variable
+                name="image"
+                type="android.net.Uri" />
+
+        <variable
+                name="selected"
+                type="boolean" />
+    </data>
+
+    <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:padding="2dp">
+
+        <ImageView
+                android:id="@+id/iv_local_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_local_image"
+                android:contentDescription="@string/chat_select_image"
+                android:scaleType="centerCrop"
+                app:roundedImage="@{image}" />
+
+        <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_local_image_selected"
+                android:visibility="@{selected ? View.VISIBLE : View.GONE}" />
+
+        <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_check_circle_24"
+                android:visibility="@{selected ? View.VISIBLE : View.GONE}" />
+
+    </FrameLayout>
+
+</layout>

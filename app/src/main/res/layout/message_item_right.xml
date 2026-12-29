@@ -87,6 +87,16 @@
                             android:orientation="vertical">
 
                         <TextView
+                                android:id="@+id/tv_send_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingBottom="2dp"
+                                android:text="@{messageItem.failed ? @string/chat_send_failed : messageItem.file ? @string/chat_file_sending : @string/chat_image_sending}"
+                                android:textColor="@{messageItem.failed ? 0xffc62828 : 0xff777777}"
+                                android:textSize="10dp"
+                                android:visibility="@{messageItem.sending || messageItem.failed ? View.VISIBLE : View.GONE}" />
+
+                        <TextView
                                 android:id="@+id/tv_unread_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -94,7 +104,7 @@
                                 android:textColor="?attr/colorPrimary"
                                 android:textSize="10dp"
                                 android:textStyle="bold"
-                                android:visibility="@{messageItem.unreadCount > 0 ? View.VISIBLE : View.GONE}" />
+                                android:visibility="@{messageItem.unreadCount > 0 &amp;&amp; !messageItem.failed ? View.VISIBLE : View.GONE}" />
 
                         <TextView
                                 android:id="@+id/tv_timestamp"
@@ -103,20 +113,67 @@
                                 android:paddingBottom="2dp"
                                 android:text="@{timeStamp}"
                                 android:textSize="10dp"
-                                android:visibility="@{timestampVisible ? View.VISIBLE : View.INVISIBLE}" />
+                                android:visibility="@{messageItem.sending || messageItem.failed ? View.GONE : timestampVisible ? View.VISIBLE : View.INVISIBLE}" />
 
                     </LinearLayout>
 
-                    <TextView
-                            android:id="@+id/tv_message"
+                    <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_my_msg"
-                            android:padding="9dp"
-                            android:textColor="#0a2332"
-                            android:text="@{messageItem.message}"
-                            android:textSize="16dp" />
+                            android:gravity="end"
+                            android:orientation="vertical">
+
+                        <FrameLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:visibility="@{messageItem.displayImage != null ? View.VISIBLE : View.GONE}">
+
+                            <ImageView
+                                    android:id="@+id/iv_image"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="220dp"
+                                    android:background="@drawable/bg_chat_image"
+                                    android:contentDescription="@string/chat_image"
+                                    android:minWidth="220dp"
+                                    android:scaleType="centerCrop"
+                                    app:roundedImage="@{messageItem.displayImage}" />
+
+                            <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:background="@drawable/bg_chat_image_sending"
+                                    android:visibility="@{messageItem.sending ? View.VISIBLE : View.GONE}">
+
+                                <ProgressBar
+                                        android:layout_width="26dp"
+                                        android:layout_height="26dp"
+                                        android:layout_gravity="center"
+                                        android:indeterminateTint="@android:color/white" />
+
+                            </FrameLayout>
+
+                        </FrameLayout>
+
+                        <include
+                                android:id="@+id/message_file"
+                                layout="@layout/message_file"
+                                app:messageItem="@{messageItem}" />
+
+                        <TextView
+                                android:id="@+id/tv_message"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_my_msg"
+                                android:padding="9dp"
+                                android:textColor="#0a2332"
+                                android:text="@{messageItem.displayMessage}"
+                                android:textSize="16dp"
+                                android:alpha="@{messageItem.sending ? 0.75f : messageItem.failed ? 0.45f : 1f}"
+                                android:visibility="@{messageItem.bubbleVisible ? View.VISIBLE : View.GONE}" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 

@@ -8,9 +8,17 @@
     <data>
         <import type="android.text.TextUtils" />
 
+        <import type="android.view.View" />
+
+        <import type="com.hhp227.yu_minigroup.viewmodel.ChatViewModel.InputSelector" />
+
         <variable
                 name="viewModel"
                 type="com.hhp227.yu_minigroup.viewmodel.ChatViewModel" />
+
+        <variable
+                name="handler"
+                type="com.hhp227.yu_minigroup.handler.OnActivityChatEventListener" />
     </data>
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -80,6 +88,7 @@
                             android:elevation="4dp"
                             android:focusable="true"
                             android:gravity="center"
+                            android:onClick="@{() -> handler.onJumpToBottomClick()}"
                             android:paddingStart="16dp"
                             android:paddingEnd="16dp"
                             android:text="@string/chat_jump_to_bottom"
@@ -95,6 +104,48 @@
                         android:layout_width="match_parent"
                         android:layout_height="1px"
                         android:background="@android:color/darker_gray" />
+
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                    <ImageView
+                            android:id="@+id/iv_select_emoji"
+                            android:layout_width="48dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/chat_select_emoji"
+                            android:onClick="@{() -> handler.onSelectEmojiClick()}"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_insert_emoticon_24" />
+
+                    <ImageView
+                            android:id="@+id/iv_attach_file"
+                            android:layout_width="48dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/chat_attach_file"
+                            android:onClick="@{() -> handler.onAttachFileClick()}"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_attach_file_24" />
+
+                    <ImageView
+                            android:id="@+id/iv_select_image"
+                            android:layout_width="48dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/chat_select_image"
+                            android:onClick="@{() -> handler.onSelectImageClick()}"
+                            android:scaleType="center"
+                            android:src="@{viewModel.selectedImage != null ? @drawable/ic_insert_photo_selected_24 : @drawable/ic_baseline_insert_photo_24}" />
+
+                </LinearLayout>
+
+                <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1px"
+                        android:background="#1f000000" />
 
                 <LinearLayout
                         android:layout_width="match_parent"
@@ -116,8 +167,10 @@
                             android:hint="메시지를 입력하세요."
                             android:inputType="textNoSuggestions"
                             android:paddingStart="5dp"
+                            android:onClick="@{() -> handler.onInputClick()}"
                             android:text="@={viewModel.inputMessage}"
-                            android:textAppearance="?android:attr/textAppearanceMedium" />
+                            android:textAppearance="?android:attr/textAppearanceMedium"
+                            app:onFocusChange="@{(v, hasFocus) -> handler.onInputFocusChange(hasFocus)}" />
 
                     <androidx.cardview.widget.CardView
                             android:id="@+id/cv_btn_send"
@@ -128,7 +181,7 @@
                             android:focusable="true"
                             android:foreground="?android:attr/selectableItemBackground"
                             android:onClick="@{() -> viewModel.actionSend()}"
-                            app:cardBackgroundColor="@{TextUtils.isEmpty(viewModel.inputMessage) ? @color/cardview_light_background : @color/colorAccent}"
+                            app:cardBackgroundColor="@{(TextUtils.isEmpty(viewModel.inputMessage) &amp;&amp; viewModel.selectedImage == null) || viewModel.sending ? @color/cardview_light_background : @color/colorAccent}"
                             app:cardCornerRadius="2dp"
                             app:cardElevation="3dp">
 
@@ -138,12 +191,30 @@
                                 android:layout_height="wrap_content"
                                 android:padding="10dp"
                                 android:text="전송"
-                                android:textColor="@{TextUtils.isEmpty(viewModel.inputMessage) ? @android:color/darker_gray : @android:color/white}"
+                                android:textColor="@{(TextUtils.isEmpty(viewModel.inputMessage) &amp;&amp; viewModel.selectedImage == null) || viewModel.sending ? @android:color/darker_gray : @android:color/white}"
                                 android:textStyle="bold" />
 
                     </androidx.cardview.widget.CardView>
 
                 </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_emoji"
+                        android:layout_width="match_parent"
+                        android:layout_height="320dp"
+                        android:background="#f3f4f6"
+                        android:clipToPadding="false"
+                        android:padding="4dp"
+                        android:visibility="@{viewModel.inputSelector == InputSelector.EMOJI ? View.VISIBLE : View.GONE}" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_local_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="320dp"
+                        android:background="#f3f4f6"
+                        android:clipToPadding="false"
+                        android:padding="4dp"
+                        android:visibility="@{viewModel.inputSelector == InputSelector.IMAGE ? View.VISIBLE : View.GONE}" />
 
             </LinearLayout>
 

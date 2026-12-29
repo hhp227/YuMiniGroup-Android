@@ -87,6 +87,23 @@ public class BindingAdapters {
     }
 
     /*Bitmap, 이미지 URL, YouTubeItem(썸네일)을 로드한다*/
+    // 배경 모양(모서리 둥근 회색)대로 잘라 보여준다. 배경은 불러오는 동안 자리 표시로도 쓰인다
+    @BindingAdapter("roundedImage")
+    public static void bindRoundedImage(ImageView view, Object image) {
+        view.setClipToOutline(true);
+        if (image != null) {
+            int size = (int) (220 * view.getResources().getDisplayMetrics().density);
+
+            Glide.with(view.getContext())
+                    .load(image)
+                    .override(size, size)
+                    .centerCrop()
+                    .into(view);
+        } else {
+            Glide.with(view.getContext()).clear(view);
+        }
+    }
+
     @BindingAdapter("image")
     public static void bindImage(ImageView view, Object image) {
         if (image != null) {

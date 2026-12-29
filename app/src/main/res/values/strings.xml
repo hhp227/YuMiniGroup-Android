@@ -64,4 +64,16 @@
     <string name="recent_article_title">새로운 소식</string>
     <string name="recommend_group_title">이런 모임은 어때요?</string>
     <string name="recommend_group_more">더보기</string>
+    <string name="chat_select_image">사진 선택</string>
+    <string name="chat_image">사진</string>
+    <string name="chat_image_sending">이미지 전송중...</string>
+    <string name="chat_send_failed">전송 실패</string>
+    <string name="chat_select_one_image">1개만 선택할 수 있습니다.</string>
+    <string name="chat_photo_permission_denied">사진을 보내려면 설정에서 사진 접근을 허용해 주세요.</string>
+    <string name="chat_select_emoji">이모티콘</string>
+    <string name="chat_attach_file">파일 첨부</string>
+    <string name="chat_file_sending">파일 전송중...</string>
+    <string name="chat_file_send_message">%1$s (%2$s)\n이 파일을 보낼까요?</string>
+    <string name="chat_file_open_message">%1$s (%2$s)\n브라우저에서 파일을 내려받습니다. 모르는 사람이 보낸 파일은 주의해 주세요.</string>
+    <string name="chat_file_open_failed">파일을 열 수 없습니다.</string>
 </resources>
