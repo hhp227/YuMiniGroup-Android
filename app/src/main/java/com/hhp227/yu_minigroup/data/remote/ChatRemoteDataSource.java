@@ -28,8 +28,10 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ChatRemoteDataSource {
@@ -50,6 +52,11 @@ public class ChatRemoteDataSource {
     private final DatabaseReference mReadReference = mDatabaseReference.child("reads");
 
     private final Map<DatabaseReference, ValueEventListener> mReadStatusListeners = new HashMap<>();
+
+    // 채팅 목록이 구독 중인 리스너를 떼는 작업. 그룹 채팅방은 그룹 key별로, 나머지는 따로 모은다
+    private final List<Runnable> mChatRoomListRemovers = new ArrayList<>();
+
+    private final Map<String, List<Runnable>> mGroupChatRoomRemovers = new HashMap<>();
 
     /**
      * 가입한 그룹의 채팅방과 대화한 적이 있는 1:1 채팅방을 최근 메시지 순으로 모은다. 메시지가 없는 그룹은 뒤에 이름순으로 두고,
@@ -92,6 +99,87 @@ public class ChatRemoteDataSource {
         callback.onLoading();
         fetchGroupChatRoomList(currentUserUid, chatRoomCallback);
         fetchDirectChatRoomList(currentUserUid, chatRoomCallback);
+    }
+
+    /**
+     * 채팅 목록에 보이는 내용(새 메시지, 읽음 기록, 그룹 정보, 가입한 그룹)이 바뀔 때마다 onChange를 부른다. 구독을 시작한 직후에도 불린다.
+     * fetchChatRoomList가 읽는 곳을 그대로 구독하므로, 구독 중에 목록을 다시 읽으면 서버에 새로 요청하지 않고 받아 둔 데이터를 쓴다.
+     */
+    public void observeChatRoomList(String currentUserUid, Runnable onChange) {
+        Query groupListQuery = FirebaseDatabase.getInstance().getReference("UserGroupList").child(currentUserUid).orderByValue().equalTo(true);
+
+        removeChatRoomListObserver();
+        addChangeListener(mDatabaseReference.child(currentUserUid), onChange, mChatRoomListRemovers);
+        addChangeListener(mReadReference.child(currentUserUid), onChange, mChatRoomListRemovers);
+        addValueListener(groupListQuery, new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                Set<String> groupKeys = new HashSet<>();
+
+                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                    groupKeys.add(snapshot.getKey());
+                }
+                updateGroupChatRoomObservers(currentUserUid, groupKeys, onChange);
+                onChange.run();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+            }
+        }, mChatRoomListRemovers);
+    }
+
+    public void removeChatRoomListObserver() {
+        for (Runnable remover : mChatRoomListRemovers) {
+            remover.run();
+        }
+        for (List<Runnable> removers : mGroupChatRoomRemovers.values()) {
+            for (Runnable remover : removers) {
+                remover.run();
+            }
+        }
+        mChatRoomListRemovers.clear();
+        mGroupChatRoomRemovers.clear();
+    }
+
+    // 새로 가입한 그룹은 구독하고 탈퇴한 그룹은 구독을 끊는다
+    private void updateGroupChatRoomObservers(String currentUserUid, Set<String> groupKeys, Runnable onChange) {
+        for (String groupKey : new ArrayList<>(mGroupChatRoomRemovers.keySet())) {
+            if (!groupKeys.contains(groupKey)) {
+                for (Runnable remover : mGroupChatRoomRemovers.remove(groupKey)) {
+                    remover.run();
+                }
+            }
+        }
+        for (String groupKey : groupKeys) {
+            if (!mGroupChatRoomRemovers.containsKey(groupKey)) {
+                List<Runnable> removers = new ArrayList<>();
+
+                addChangeListener(mDatabaseReference.child(groupKey).orderByKey().limitToLast(UNREAD_LIMIT), onChange, removers);
+                addChangeListener(FirebaseDatabase.getInstance().getReference("Groups").child(groupKey), onChange, removers);
+                addChangeListener(mReadReference.child(groupKey).child(currentUserUid), onChange, removers);
+                mGroupChatRoomRemovers.put(groupKey, removers);
+            }
+        }
+    }
+
+    // 읽지 못하는 곳이 있어도 목록 자체는 fetchChatRoomList가 처리하므로 실패는 알리지 않는다
+    private void addChangeListener(Query query, Runnable onChange, List<Runnable> removers) {
+        addValueListener(query, new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                onChange.run();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+            }
+        }, removers);
+    }
+
+    private void addValueListener(Query query, ValueEventListener listener, List<Runnable> removers) {
+        removers.add(() -> query.removeEventListener(listener));
+        query.addValueEventListener(listener);
     }
 
     private void fetchGroupChatRoomList(String currentUserUid, Callback callback) {

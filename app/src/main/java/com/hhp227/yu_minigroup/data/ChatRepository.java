@@ -12,6 +12,14 @@ public class ChatRepository {
         mChatRemoteDataSource.fetchChatRoomList(currentUserUid, callback);
     }
 
+    public void observeChatRoomList(String currentUserUid, Runnable onChange) {
+        mChatRemoteDataSource.observeChatRoomList(currentUserUid, onChange);
+    }
+
+    public void removeChatRoomListObserver() {
+        mChatRemoteDataSource.removeChatRoomListObserver();
+    }
+
     public void fetchMessageList(String currentUserUid, String receiver, boolean isGroupChat, String cursor, int limit, Callback callback) {
         mChatRemoteDataSource.fetchMessageList(currentUserUid, receiver, isGroupChat, cursor, limit, callback);
     }

@@ -49,11 +49,18 @@ public class ChatListFragment extends Fragment implements OnFragmentListEventLis
         observeViewModelData();
     }
 
-    // 채팅방에서 돌아왔을 때도 마지막 메시지가 갱신되도록 화면이 보일 때마다 읽는다
+    // 화면이 보이는 동안에는 새 메시지가 오면 목록이 바로 갱신된다
     @Override
     public void onStart() {
         super.onStart();
         mViewModel.fetchChatRoomList();
+        mViewModel.observeChatRoomList();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        mViewModel.removeChatRoomListObserver();
     }
 
     @Override
