@@ -66,38 +66,44 @@ public class MainActivity extends AppCompatActivity implements OnActivityMainEve
 
         // Sample AdMob app ID: ca-app-pub-3940256099942544~3347511713
         MobileAds.initialize(this, initializationStatus -> getString(R.string.admob_app_id));
-        getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, new GroupMainFragment()).commit();
+        // 화면이 다시 만들어질 때는 보고 있던 화면과 선택된 메뉴가 함께 복원된다
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, new GroupMainFragment()).commit();
+            mBinding.navView.setCheckedItem(R.id.nav_menu1);
+        }
         mBinding.navView.setNavigationItemSelectedListener(item -> {
-            Fragment fragment = null;
+            if (!item.isChecked()) {
+                Fragment fragment = null;
 
-            switch (item.getItemId()) {
-                case R.id.nav_menu1:
-                    fragment = new GroupMainFragment();
-                    break;
-                case R.id.nav_menu2:
-                    fragment = new UnivNoticeFragment();
-                    break;
-                case R.id.nav_menu3:
-                    fragment = new TimetableFragment();
-                    break;
-                case R.id.nav_menu4:
-                    fragment = new SeatFragment();
-                    break;
-                case R.id.nav_menu5:
-                    fragment = new BusFragment();
-                    break;
-                case R.id.nav_menu6:
-                    fragment = new ChatListFragment();
-                    break;
-                case R.id.nav_menu7:
-                    logout();
-                    break;
-            }
-            if (fragment != null) {
-                FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();
+                switch (item.getItemId()) {
+                    case R.id.nav_menu1:
+                        fragment = new GroupMainFragment();
+                        break;
+                    case R.id.nav_menu2:
+                        fragment = new UnivNoticeFragment();
+                        break;
+                    case R.id.nav_menu3:
+                        fragment = new TimetableFragment();
+                        break;
+                    case R.id.nav_menu4:
+                        fragment = new SeatFragment();
+                        break;
+                    case R.id.nav_menu5:
+                        fragment = new BusFragment();
+                        break;
+                    case R.id.nav_menu6:
+                        fragment = new ChatListFragment();
+                        break;
+                    case R.id.nav_menu7:
+                        logout();
+                        break;
+                }
+                if (fragment != null) {
+                    FragmentTransaction fragmentTransaction = getSupportFragmentManager().beginTransaction();
 
-                fragmentTransaction.replace(R.id.content_frame, fragment);
-                fragmentTransaction.commit();
+                    fragmentTransaction.replace(R.id.content_frame, fragment);
+                    fragmentTransaction.commit();
+                }
             }
             mBinding.drawerLayout.closeDrawer(GravityCompat.START);
             return true;

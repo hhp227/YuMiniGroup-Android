@@ -18,7 +18,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?android:attr/selectableItemBackground"
-                android:visibility="visible">
+                android:visibility="invisible">
 
             <LinearLayout
                     android:layout_width="match_parent"
@@ -109,6 +109,63 @@
             </LinearLayout>
 
         </com.google.android.gms.ads.nativead.NativeAdView>
+
+        <!-- 광고를 받기 전까지 빈 칸 대신 보여주는 안내. 누를 수 없고 광고가 오면 사라진다 -->
+        <LinearLayout
+                android:id="@+id/ad_placeholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+            <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="100dp"
+                    android:background="@drawable/bg_ad_placeholder">
+
+                <ImageView
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_ad_placeholder_icon"
+                        android:importantForAccessibility="no"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_campaign_white_24dp" />
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@color/bg_ad_attribution"
+                        android:text="@string/ad_attribution"
+                        android:textColor="@color/txt_ad_attribution"
+                        android:textSize="12sp" />
+
+            </FrameLayout>
+
+            <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="10dp"
+                    android:paddingTop="10dp"
+                    android:text="@string/ad_placeholder_title"
+                    android:textColor="#4c4c4c"
+                    android:textSize="15dp" />
+
+            <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="10dp"
+                    android:paddingTop="2dp"
+                    android:text="@string/ad_placeholder_body"
+                    android:textColor="#757575"
+                    android:textSize="12dp" />
+
+        </LinearLayout>
 
     </androidx.cardview.widget.CardView>
 
