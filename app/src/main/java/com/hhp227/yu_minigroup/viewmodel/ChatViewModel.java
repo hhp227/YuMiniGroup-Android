@@ -609,7 +609,8 @@ public class ChatViewModel extends ViewModel {
                     addedCount++;
                 }
                 mHasRequestedMore = false;
-                if (newCursor != null) {
+                // 지난 메시지가 더 없으면 커서를 비워 두어 스크롤할 때마다 다시 조회하지 않게 한다
+                if (newCursor != null && (previousCursor == null || addedCount > 0)) {
                     mCursor = newCursor;
                 }
                 if (addedCount > 0) {

@@ -661,15 +661,14 @@ public class ChatRemoteDataSource {
     }
 
     private Map<String, Object> createMessageMap(User user, String text, String type) {
-        Map<String, Object> map = new HashMap<>();
-
-        map.put("from", user.getUid());
-        map.put("name", user.getName());
-        map.put("message", text);
-        map.put("type", type);
-        map.put("seen", false);
-        map.put("timestamp", System.currentTimeMillis());
-        return map;
+        return Map.of(
+                "from", user.getUid(),
+                "name", user.getName(),
+                "message", text,
+                "type", type,
+                "seen", false,
+                "timestamp", System.currentTimeMillis()
+        );
     }
 
     private String sendMessage(User user, String receiver, boolean isGroupChat, Map<String, Object> map, @Nullable Callback callback) {

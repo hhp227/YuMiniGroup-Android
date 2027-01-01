@@ -192,6 +192,7 @@ public class ChatActivity extends AppCompatActivity implements OnActivityChatEve
         mBinding.setHandler(this);
         mBinding.setLifecycleOwner(this);
         mBinding.rvMessage.setAdapter(mAdapter);
+        mBinding.rvMessage.setItemAnimator(null);
         mOnLayoutChangeListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (bottom < oldBottom && mHasSelection && mAdapter.getItemCount() > 0) {
                 mBinding.rvMessage.post(() -> mBinding.rvMessage.scrollToPosition(mAdapter.getItemCount() - 1));
@@ -213,6 +214,10 @@ public class ChatActivity extends AppCompatActivity implements OnActivityChatEve
                 LinearLayoutManager layoutManager = (LinearLayoutManager) recyclerView.getLayoutManager();
 
                 if (layoutManager != null) {
+                    // 맨 위에서 멈추기를 기다리지 않고 첫 메시지가 보이기 시작하면 미리 불러온다
+                    if (dy < 0 && layoutManager.findFirstVisibleItemPosition() == 0) {
+                        mViewModel.fetchPreviousPage();
+                    }
                     mHasSelection = layoutManager.findFirstCompletelyVisibleItemPosition() + layoutManager.getChildCount() > layoutManager.getItemCount() - 2;
                     updateJumpToBottomButton(layoutManager.findLastVisibleItemPosition(), layoutManager.getItemCount(),
                             recyclerView.computeVerticalScrollRange() - recyclerView.computeVerticalScrollOffset() - recyclerView.computeVerticalScrollExtent());
@@ -235,20 +240,9 @@ public class ChatActivity extends AppCompatActivity implements OnActivityChatEve
                     }
                     return;
                 }
-                if (scrollEvent == null || (!scrollEvent.initialLoad && !mHasSelection && !scrollEvent.requestedMore)) {
-                    return;
-                }
-                try {
-                    if (scrollEvent.initialLoad) {
-                        mBinding.rvMessage.scrollToPosition(scrollEvent.itemCount - 1);
-                    } else {
-                        LinearLayoutManager layoutManager = (LinearLayoutManager) mBinding.rvMessage.getLayoutManager();
-
-                        if (layoutManager != null) {
-                            layoutManager.scrollToPositionWithOffset(scrollEvent.addedCount, 10);
-                        }
-                    }
-                } catch (Exception ignored) {
+                // 지난 메시지를 불러왔을 때는 RecyclerView가 보던 위치를 유지하므로 스크롤하지 않는다
+                if (scrollEvent != null && scrollEvent.initialLoad) {
+                    mBinding.rvMessage.scrollToPosition(scrollEvent.itemCount - 1);
                 }
             }
         });

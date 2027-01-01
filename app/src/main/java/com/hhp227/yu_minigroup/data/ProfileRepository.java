@@ -7,6 +7,7 @@ import com.hhp227.yu_minigroup.data.remote.ProfileRemoteDataSource;
 import com.hhp227.yu_minigroup.dto.ProfileVisibility;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
+import com.hhp227.yu_minigroup.helper.ProfileImageCache;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Map;
@@ -89,6 +90,7 @@ public class ProfileRepository {
             mProfileRemoteDataSource.uploadProfileImage(user.getUid(), byteArrayOutputStream.toByteArray(), new Callback() {
                 @Override
                 public <T> void onSuccess(T data) {
+                    ProfileImageCache.clear();
                     callback.onSuccess(user);
                 }
 
