@@ -83,4 +83,9 @@
     <string name="profile_department_public">학과 공개</string>
     <string name="profile_user_number_public">학번 공개</string>
     <string name="profile_visibility_description">소모임의 멤버 정보 창에서 다른 사람에게 보여줄지 정합니다. 학번은 입학년도만 보이며(예: 21학번), 내 프로필에는 항상 표시됩니다.</string>
+    <string name="update_title">업데이트 안내</string>
+    <string name="update_message">새로운 버전이 나왔습니다.\n지금 업데이트하시겠습니까?</string>
+    <string name="update_confirm">업데이트</string>
+    <string name="update_later">나중에</string>
+    <string name="update_store_failed">스토어를 열 수 없습니다.</string>
 </resources>

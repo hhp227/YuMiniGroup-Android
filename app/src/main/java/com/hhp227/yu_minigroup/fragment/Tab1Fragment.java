@@ -33,6 +33,7 @@ import com.hhp227.yu_minigroup.adapter.ArticleListAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentTab1Binding;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentTab1EventListener;
+import com.hhp227.yu_minigroup.handler.OnFragmentTabScrollListener;
 import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.helper.ShareHelper;
 import com.hhp227.yu_minigroup.viewmodel.Tab1ViewModel;
@@ -40,7 +41,7 @@ import com.hhp227.yu_minigroup.viewmodel.Tab1ViewModel;
 import java.util.AbstractMap;
 import java.util.Map;
 
-public class Tab1Fragment extends Fragment implements OnFragmentTab1EventListener {
+public class Tab1Fragment extends Fragment implements OnFragmentTab1EventListener, OnFragmentTabScrollListener {
     private long mLastClickTime;
 
     private ArticleListAdapter mAdapter;
@@ -144,6 +145,11 @@ public class Tab1Fragment extends Fragment implements OnFragmentTab1EventListene
         super.onDestroyView();
         mBinding = null;
         mArticleActivityResultLauncher = null;
+    }
+
+    @Override
+    public boolean isScrolledToTop() {
+        return mBinding == null || !mBinding.rvArticle.canScrollVertically(-1);
     }
 
     @Override
