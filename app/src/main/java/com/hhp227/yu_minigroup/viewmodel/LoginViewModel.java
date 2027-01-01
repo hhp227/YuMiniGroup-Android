@@ -9,7 +9,7 @@ import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 
 public class LoginViewModel extends ViewModel {
-    private final AuthRepository mAuthRepository = new AuthRepository();
+    private final AuthRepository mAuthRepository;
 
     private final MutableLiveData<Boolean> mLoading = new MutableLiveData<>(false);
 
@@ -24,6 +24,10 @@ public class LoginViewModel extends ViewModel {
     public MutableLiveData<String> id = new MutableLiveData<>("");
 
     public MutableLiveData<String> password = new MutableLiveData<>("");
+
+    public LoginViewModel(AuthRepository authRepository) {
+        mAuthRepository = authRepository;
+    }
 
     public LiveData<Boolean> isLoading() {
         return mLoading;

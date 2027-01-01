@@ -37,11 +37,11 @@ public class CreateArticleViewModel extends ViewModel {
 
     private final ArticleRepository articleRepository;
 
-    public CreateArticleViewModel(SavedStateHandle savedStateHandle) {
+    public CreateArticleViewModel(SavedStateHandle savedStateHandle, ArticleRepository articleRepository) {
+        this.articleRepository = articleRepository;
         mSavedStateHandle = savedStateHandle;
         mArticleKey = savedStateHandle.get("artl_key");
         mImageList = savedStateHandle.get("img");
-        articleRepository = new ArticleRepository(savedStateHandle.get("grp_id"), savedStateHandle.get("grp_key"));
         String title = mSavedStateHandle.get("sbjt");
         String content = mSavedStateHandle.get("txt");
         YouTubeItem youTubeItem = mSavedStateHandle.get("vid");

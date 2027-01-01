@@ -12,6 +12,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.databinding.ActivityLoginBinding;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.LoginViewModel;
 
 public class LoginActivity extends AppCompatActivity {
@@ -23,7 +24,7 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_login);
-        mViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(LoginViewModel.class);
 
         mBinding.setViewModel(mViewModel);
         mBinding.setLifecycleOwner(this);

@@ -61,13 +61,13 @@ public class ChatViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final ChatRepository mChatRepository = new ChatRepository();
+    private final ChatRepository mChatRepository;
 
-    private final ImageRepository mImageRepository = new ImageRepository();
+    private final ImageRepository mImageRepository;
 
-    private final FileRepository mFileRepository = new FileRepository();
+    private final FileRepository mFileRepository;
 
-    private final NotificationRepository mNotificationRepository = new NotificationRepository();
+    private final NotificationRepository mNotificationRepository;
 
     private final SavedStateHandle mSavedStateHandle;
 
@@ -103,7 +103,17 @@ public class ChatViewModel extends ViewModel {
 
     private String mLastReadKey;
 
-    public ChatViewModel(SavedStateHandle savedStateHandle) {
+    public ChatViewModel(
+            SavedStateHandle savedStateHandle,
+            ChatRepository chatRepository,
+            ImageRepository imageRepository,
+            FileRepository fileRepository,
+            NotificationRepository notificationRepository
+    ) {
+        mChatRepository = chatRepository;
+        mImageRepository = imageRepository;
+        mFileRepository = fileRepository;
+        mNotificationRepository = notificationRepository;
         mSavedStateHandle = savedStateHandle;
         mReceiver = savedStateHandle.get("uid");
         Boolean isGroupChat = savedStateHandle.get("grp_chat");

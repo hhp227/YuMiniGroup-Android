@@ -37,6 +37,7 @@ import com.hhp227.yu_minigroup.fragment.SeatFragment;
 import com.hhp227.yu_minigroup.fragment.TimetableFragment;
 import com.hhp227.yu_minigroup.fragment.UnivNoticeFragment;
 import com.hhp227.yu_minigroup.handler.OnActivityMainEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.MainViewModel;
 
 public class MainActivity extends AppCompatActivity implements OnActivityMainEventListener {
@@ -52,7 +53,7 @@ public class MainActivity extends AppCompatActivity implements OnActivityMainEve
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_main);
-        mViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(MainViewModel.class);
         mProfileActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == RESULT_OK) {
                 // TODO 추후 없어질 코드

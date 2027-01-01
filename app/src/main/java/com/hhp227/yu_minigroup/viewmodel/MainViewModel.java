@@ -18,16 +18,18 @@ public class MainViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final AuthRepository mAuthRepository = new AuthRepository();
+    private final AuthRepository mAuthRepository;
 
     private final MutableLiveData<User> mUser = new MutableLiveData<>(mPreferenceManager.getUser());
 
     // 로그인과 자동 로그인 모두 메인화면을 거치므로 여기에서 푸시를 받을 기기를 등록한다
-    public MainViewModel() {
+    public MainViewModel(AuthRepository authRepository, NotificationRepository notificationRepository) {
+        mAuthRepository = authRepository;
+
         User user = mUser.getValue();
 
         if (user != null && user.getUid() != null) {
-            new NotificationRepository().registerToken(user.getUid());
+            notificationRepository.registerToken(user.getUid());
         }
     }
 

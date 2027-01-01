@@ -26,9 +26,11 @@ public class RequestViewModel extends ListViewModel<Map.Entry<String, GroupItem>
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
-    public RequestViewModel() {
+    public RequestViewModel(GroupRepository groupRepository) {
+        mGroupRepository = groupRepository;
+
         fetchNextPage();
     }
 

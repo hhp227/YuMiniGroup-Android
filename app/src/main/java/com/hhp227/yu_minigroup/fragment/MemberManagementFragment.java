@@ -15,6 +15,7 @@ import com.hhp227.yu_minigroup.adapter.MemberListAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentMemberBinding;
 import com.hhp227.yu_minigroup.dto.MemberItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentMemberManagementEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.MemberManagementViewModel;
 
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public class MemberManagementFragment extends Fragment implements OnFragmentMemb
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentMemberBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(MemberManagementViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(MemberManagementViewModel.class);
         mAdapter = new MemberListAdapter(new ArrayList<>());
         return mBinding.getRoot();
     }

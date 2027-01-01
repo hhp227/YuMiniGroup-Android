@@ -29,11 +29,11 @@ public class Tab3ViewModel extends ViewModel {
 
     private final UserRepository mUserRepository;
 
-    public Tab3ViewModel(SavedStateHandle savedStateHandle) {
+    public Tab3ViewModel(SavedStateHandle savedStateHandle, UserRepository userRepository) {
+        mUserRepository = userRepository;
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");
         mKey = savedStateHandle.get("key");
-        mUserRepository = new UserRepository(mKey);
 
         setLoading(false);
         setOffset(1);

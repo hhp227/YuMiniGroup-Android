@@ -34,6 +34,7 @@ import com.hhp227.yu_minigroup.databinding.ActivityCreateArticleBinding;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.handler.OnActivityCreateArticleEventListener;
 import com.hhp227.yu_minigroup.helper.BitmapUtil;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.CreateArticleViewModel;
 
 import java.io.File;
@@ -60,7 +61,7 @@ public class CreateArticleActivity extends AppCompatActivity implements OnActivi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_create_article);
-        mViewModel = new ViewModelProvider(this).get(CreateArticleViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(CreateArticleViewModel.class);
         mAdapter = new WriteListAdapter(new ArrayList<>());
         mProgressDialog = new ProgressDialog(this);
         mCameraPickActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {

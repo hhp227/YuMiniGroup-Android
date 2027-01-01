@@ -39,7 +39,11 @@ public class CreateGroupViewModel extends ViewModel {
 
     private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
+
+    public CreateGroupViewModel(GroupRepository groupRepository) {
+        mGroupRepository = groupRepository;
+    }
 
     public void setTitle(String title) {
         this.title.postValue(title);

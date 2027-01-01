@@ -30,11 +30,13 @@ public class CreateScheduleViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final ScheduleRepository mScheduleRepository = new ScheduleRepository();
+    private final ScheduleRepository mScheduleRepository;
 
     private final String mGroupKey;
 
-    public CreateScheduleViewModel(SavedStateHandle savedStateHandle) {
+    public CreateScheduleViewModel(SavedStateHandle savedStateHandle, ScheduleRepository scheduleRepository) {
+        mScheduleRepository = scheduleRepository;
+
         String today = getDate(Calendar.getInstance());
 
         mGroupKey = savedStateHandle.get("grp_key");

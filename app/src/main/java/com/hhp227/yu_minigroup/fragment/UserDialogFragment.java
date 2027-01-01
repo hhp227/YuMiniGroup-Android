@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.hhp227.yu_minigroup.activity.ChatActivity;
 import com.hhp227.yu_minigroup.databinding.FragmentUserBinding;
 import com.hhp227.yu_minigroup.handler.OnFragmentUserDialogEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.UserViewModel;
 
 public class UserDialogFragment extends DialogFragment implements OnFragmentUserDialogEventListener {
@@ -39,7 +40,7 @@ public class UserDialogFragment extends DialogFragment implements OnFragmentUser
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentUserBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(UserViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(UserViewModel.class);
         return mBinding.getRoot();
     }
 

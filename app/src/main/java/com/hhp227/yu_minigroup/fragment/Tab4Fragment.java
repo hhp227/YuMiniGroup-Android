@@ -33,6 +33,7 @@ import com.hhp227.yu_minigroup.activity.SettingsActivity;
 import com.hhp227.yu_minigroup.activity.VerInfoActivity;
 import com.hhp227.yu_minigroup.databinding.ContentTab4Binding;
 import com.hhp227.yu_minigroup.databinding.FragmentTab4Binding;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.Tab4ViewModel;
 
 public class Tab4Fragment extends Fragment {
@@ -57,7 +58,7 @@ public class Tab4Fragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentTab4Binding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(Tab4ViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(Tab4ViewModel.class);
         mProfileActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> ((GroupActivity) requireActivity()).onProfileActivityResult(result));
         mSettingsActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == RESULT_OK) {

@@ -20,6 +20,7 @@ import com.hhp227.yu_minigroup.adapter.ChatRoomListAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentChatListBinding;
 import com.hhp227.yu_minigroup.dto.ChatRoomItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentListEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.ChatListViewModel;
 
 public class ChatListFragment extends Fragment implements OnFragmentListEventListener {
@@ -32,7 +33,7 @@ public class ChatListFragment extends Fragment implements OnFragmentListEventLis
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentChatListBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(ChatListViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(ChatListViewModel.class);
         mAdapter = new ChatRoomListAdapter();
         return mBinding.getRoot();
     }

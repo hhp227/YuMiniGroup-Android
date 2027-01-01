@@ -14,6 +14,7 @@ import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.adapter.NotificationListAdapter;
 import com.hhp227.yu_minigroup.databinding.ActivityNotificationBinding;
 import com.hhp227.yu_minigroup.dto.NotificationItem;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.helper.NotificationHelper;
 import com.hhp227.yu_minigroup.viewmodel.NotificationViewModel;
 
@@ -28,7 +29,7 @@ public class NotificationActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_notification);
-        mViewModel = new ViewModelProvider(this).get(NotificationViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(NotificationViewModel.class);
         mAdapter = new NotificationListAdapter();
 
         if (mViewModel.getUser() == null) {

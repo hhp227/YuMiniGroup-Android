@@ -15,6 +15,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.ActivityCreateScheduleBinding;
 import com.hhp227.yu_minigroup.handler.OnActivityCreateScheduleEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.CreateScheduleViewModel;
 
 import java.util.Calendar;
@@ -28,7 +29,7 @@ public class CreateScheduleActivity extends AppCompatActivity implements OnActiv
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_create_schedule);
-        mViewModel = new ViewModelProvider(this).get(CreateScheduleViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(CreateScheduleViewModel.class);
 
         mBinding.setViewModel(mViewModel);
         mBinding.setHandler(this);

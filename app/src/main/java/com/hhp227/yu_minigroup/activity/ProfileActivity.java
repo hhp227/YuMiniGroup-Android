@@ -24,6 +24,7 @@ import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.ActivityProfileBinding;
 import com.hhp227.yu_minigroup.handler.OnActivityProfileEventListener;
 import com.hhp227.yu_minigroup.helper.BitmapUtil;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.ProfileViewModel;
 
 public class ProfileActivity extends AppCompatActivity implements OnActivityProfileEventListener {
@@ -39,7 +40,7 @@ public class ProfileActivity extends AppCompatActivity implements OnActivityProf
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_profile);
-        mViewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(ProfileViewModel.class);
         mCameraPickActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
         mCameraCaptureActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
 

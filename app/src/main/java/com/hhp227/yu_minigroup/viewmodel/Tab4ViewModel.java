@@ -26,9 +26,10 @@ public class Tab4ViewModel extends ViewModel {
 
     private final SavedStateHandle mSavedStateHandle;
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
-    public Tab4ViewModel(SavedStateHandle savedStateHandle) {
+    public Tab4ViewModel(SavedStateHandle savedStateHandle, GroupRepository groupRepository) {
+        mGroupRepository = groupRepository;
         this.mSavedStateHandle = savedStateHandle;
         mIsAdmin = savedStateHandle.get("admin");
         mGroupId = savedStateHandle.get("grp_id");

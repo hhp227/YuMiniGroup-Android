@@ -19,6 +19,7 @@ import com.hhp227.yu_minigroup.adapter.MemberGridAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentTab3Binding;
 import com.hhp227.yu_minigroup.dto.MemberItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentTab3EventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.Tab3ViewModel;
 
 public class Tab3Fragment extends Fragment implements OnFragmentTab3EventListener {
@@ -41,7 +42,7 @@ public class Tab3Fragment extends Fragment implements OnFragmentTab3EventListene
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentTab3Binding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(Tab3ViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(Tab3ViewModel.class);
         mAdapter = new MemberGridAdapter();
         return mBinding.getRoot();
     }

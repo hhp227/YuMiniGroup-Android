@@ -44,7 +44,9 @@ public class ArticleViewModel extends ViewModel {
 
     private final ReplyRepository mReplyRepository;
 
-    public ArticleViewModel(SavedStateHandle savedStateHandle) {
+    public ArticleViewModel(SavedStateHandle savedStateHandle, ArticleRepository articleRepository, ReplyRepository replyRepository) {
+        mArticleRepository = articleRepository;
+        mReplyRepository = replyRepository;
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");
         mGroupName = savedStateHandle.get("grp_nm");
@@ -53,8 +55,6 @@ public class ArticleViewModel extends ViewModel {
         mArticleKey = savedStateHandle.get("artl_key");
         mPosition = savedStateHandle.get("position");
         mIsAuthorized = savedStateHandle.get("auth");
-        mArticleRepository = new ArticleRepository(mGroupId, mGroupKey);
-        mReplyRepository = new ReplyRepository(mArticleKey);
 
         fetchArticleData(false);
         setArticle(new ArticleItem("", "", "", "", Collections.emptyList(), null, "", false, 0));

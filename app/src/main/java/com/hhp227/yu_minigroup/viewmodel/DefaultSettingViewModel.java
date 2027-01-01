@@ -43,13 +43,14 @@ public class DefaultSettingViewModel extends ViewModel {
 
     private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
     private final String mGroupId;
 
     private final String mGroupKey;
 
-    public DefaultSettingViewModel(SavedStateHandle savedStateHandle) {
+    public DefaultSettingViewModel(SavedStateHandle savedStateHandle, GroupRepository groupRepository) {
+        mGroupRepository = groupRepository;
         mGroupId = savedStateHandle.get(GROUP_ID);
         mGroupKey = savedStateHandle.get(GROUP_KEY);
         String groupImage = savedStateHandle.get(GROUP_IMAGE);

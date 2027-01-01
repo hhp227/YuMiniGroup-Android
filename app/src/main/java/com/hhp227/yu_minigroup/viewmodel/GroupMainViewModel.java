@@ -45,11 +45,11 @@ public class GroupMainViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
-    private final ArticleRepository mArticleRepository = new ArticleRepository();
+    private final ArticleRepository mArticleRepository;
 
-    private final NativeAdRepository mNativeAdRepository = new NativeAdRepository();
+    private final NativeAdRepository mNativeAdRepository;
 
     private boolean mNativeAdLoading;
 
@@ -60,7 +60,11 @@ public class GroupMainViewModel extends ViewModel {
     // 새로고침이 겹치면 늦게 도착한 이전 응답은 버린다
     private int mRecentArticleRequestId, mRecommendedGroupRequestId;
 
-    public GroupMainViewModel() {
+    public GroupMainViewModel(GroupRepository groupRepository, ArticleRepository articleRepository, NativeAdRepository nativeAdRepository) {
+        mGroupRepository = groupRepository;
+        mArticleRepository = articleRepository;
+        mNativeAdRepository = nativeAdRepository;
+
         fetchDataTask();
     }
 

@@ -23,6 +23,7 @@ import com.hhp227.yu_minigroup.activity.MainActivity;
 import com.hhp227.yu_minigroup.activity.RequestActivity;
 import com.hhp227.yu_minigroup.databinding.FragmentGroupInfoBinding;
 import com.hhp227.yu_minigroup.dto.GroupItem;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel;
 
 public class GroupInfoFragment extends DialogFragment {
@@ -65,7 +66,7 @@ public class GroupInfoFragment extends DialogFragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentGroupInfoBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(GroupInfoViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(GroupInfoViewModel.class);
         return mBinding.getRoot();
     }
 

@@ -23,6 +23,7 @@ import com.hhp227.yu_minigroup.databinding.ActivityCreateGroupBinding;
 import com.hhp227.yu_minigroup.dto.GroupItem;
 import com.hhp227.yu_minigroup.handler.OnActivityCreateGroupEventListener;
 import com.hhp227.yu_minigroup.helper.BitmapUtil;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.CreateGroupViewModel;
 
 public class CreateGroupActivity extends AppCompatActivity implements OnActivityCreateGroupEventListener {
@@ -36,7 +37,7 @@ public class CreateGroupActivity extends AppCompatActivity implements OnActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_create_group);
-        mViewModel = new ViewModelProvider(this).get(CreateGroupViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(CreateGroupViewModel.class);
         mCameraPickActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
         mCameraCaptureActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
 

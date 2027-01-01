@@ -24,9 +24,10 @@ public class UserViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final UserRepository mUserRepository = new UserRepository();
+    private final UserRepository mUserRepository;
 
-    public UserViewModel(SavedStateHandle savedStateHandle) {
+    public UserViewModel(SavedStateHandle savedStateHandle, UserRepository userRepository) {
+        mUserRepository = userRepository;
         mUid = savedStateHandle.get("uid");
         mName = savedStateHandle.get("name");
         mValue = savedStateHandle.get("value");

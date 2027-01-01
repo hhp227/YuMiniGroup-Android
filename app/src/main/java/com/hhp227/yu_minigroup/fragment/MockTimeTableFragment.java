@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.hhp227.yu_minigroup.databinding.FragmentMockTimetableBinding;
 import com.hhp227.yu_minigroup.databinding.TimetableInputDigBinding;
 import com.hhp227.yu_minigroup.dto.TimetableItem;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.MockTimeTableViewModel;
 
 public class MockTimeTableFragment extends Fragment {
@@ -32,7 +33,7 @@ public class MockTimeTableFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentMockTimetableBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(MockTimeTableViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(MockTimeTableViewModel.class);
         return mBinding.getRoot();
     }
 

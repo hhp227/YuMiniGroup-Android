@@ -41,6 +41,7 @@ import com.hhp227.yu_minigroup.databinding.ActivityChatBinding;
 import com.hhp227.yu_minigroup.dto.LocalFile;
 import com.hhp227.yu_minigroup.dto.MessageItem;
 import com.hhp227.yu_minigroup.handler.OnActivityChatEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.helper.NotificationHelper;
 import com.hhp227.yu_minigroup.helper.ReportHelper;
 import com.hhp227.yu_minigroup.viewmodel.ChatViewModel;
@@ -103,7 +104,7 @@ public class ChatActivity extends AppCompatActivity implements OnActivityChatEve
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = ActivityChatBinding.inflate(getLayoutInflater());
-        mViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(ChatViewModel.class);
         mAdapter = new MessageListAdapter(new ArrayList<MessageItem>(), mViewModel.getUser().getUid(), this);
 
         setContentView(mBinding.getRoot());

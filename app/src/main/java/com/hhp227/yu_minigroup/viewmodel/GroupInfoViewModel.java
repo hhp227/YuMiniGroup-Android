@@ -37,11 +37,13 @@ public class GroupInfoViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final UserRepository mUserRepository = new UserRepository();
+    private final UserRepository mUserRepository;
 
     private final SavedStateHandle mSavedStateHandle;
 
-    public GroupInfoViewModel(SavedStateHandle savedStateHandle) {
+    public GroupInfoViewModel(SavedStateHandle savedStateHandle, UserRepository userRepository) {
+        mUserRepository = userRepository;
+
         Long timestamp = savedStateHandle.get("timestamp");
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");

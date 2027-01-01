@@ -27,6 +27,7 @@ import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.FragmentDefaultSettingBinding;
 import com.hhp227.yu_minigroup.handler.OnFragmentDefaultSettingEventListener;
 import com.hhp227.yu_minigroup.helper.BitmapUtil;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 
 import com.hhp227.yu_minigroup.viewmodel.DefaultSettingViewModel;
 
@@ -66,7 +67,7 @@ public class DefaultSettingFragment extends Fragment implements OnFragmentDefaul
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentDefaultSettingBinding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(DefaultSettingViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(DefaultSettingViewModel.class);
         mCameraPickActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
         mCameraCaptureActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onCameraActivityResult);
         return mBinding.getRoot();

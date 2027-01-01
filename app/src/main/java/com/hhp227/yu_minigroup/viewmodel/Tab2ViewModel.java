@@ -36,13 +36,15 @@ public class Tab2ViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final ScheduleRepository mScheduleRepository = new ScheduleRepository();
+    private final ScheduleRepository mScheduleRepository;
 
     private final boolean mIsAdmin;
 
     private final String mKey;
 
-    public Tab2ViewModel(SavedStateHandle savedStateHandle) {
+    public Tab2ViewModel(SavedStateHandle savedStateHandle, ScheduleRepository scheduleRepository) {
+        mScheduleRepository = scheduleRepository;
+
         Boolean isAdmin = savedStateHandle.get("admin");
 
         mIsAdmin = isAdmin != null && isAdmin;

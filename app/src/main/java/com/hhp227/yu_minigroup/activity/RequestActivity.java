@@ -19,6 +19,7 @@ import com.hhp227.yu_minigroup.adapter.GroupListAdapter;
 import com.hhp227.yu_minigroup.databinding.ActivityListBinding;
 import com.hhp227.yu_minigroup.fragment.GroupInfoFragment;
 import com.hhp227.yu_minigroup.handler.OnActivityListEventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.GroupInfoViewModel;
 import com.hhp227.yu_minigroup.viewmodel.RequestViewModel;
 
@@ -33,7 +34,7 @@ public class RequestActivity extends AppCompatActivity implements OnActivityList
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_list);
-        mViewModel = new ViewModelProvider(this).get(RequestViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(RequestViewModel.class);
         mAdapter = new GroupListAdapter(this);
 
         mBinding.setViewModel(mViewModel);

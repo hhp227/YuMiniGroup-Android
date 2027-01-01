@@ -26,13 +26,13 @@ public class UpdateReplyViewModel extends ViewModel {
 
     private final ReplyRepository mReplyRepository;
 
-    public UpdateReplyViewModel(SavedStateHandle savedStateHandle) {
+    public UpdateReplyViewModel(SavedStateHandle savedStateHandle, ReplyRepository replyRepository) {
+        mReplyRepository = replyRepository;
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");
         mReplyId = savedStateHandle.get("cmmt_num");
         mArticleKey = savedStateHandle.get("artl_key");
         mReplyKey = savedStateHandle.get("cmmt_key");
-        mReplyRepository = new ReplyRepository(mArticleKey);
         String reply = savedStateHandle.get("cmt");
 
         if (reply != null) {

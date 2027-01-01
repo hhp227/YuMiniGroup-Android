@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class MockTimeTableViewModel extends ListViewModel<TimetableItem> {
-    private final TimetableRepository mTimetableRepository = new TimetableRepository();
+    private final TimetableRepository mTimetableRepository;
 
     private final String[] mTimeLine = {"1교시\n09:00", "2교시\n10:00", "3교시\n11:00", "4교시\n12:00", "5교시\n13:00", "6교시\n14:00", "7교시\n15:00", "8교시\n16:00", "9교시\n17:00", "10교시\n18:00"};
 
@@ -34,7 +34,9 @@ public class MockTimeTableViewModel extends ListViewModel<TimetableItem> {
         }
     };
 
-    public MockTimeTableViewModel() {
+    public MockTimeTableViewModel(TimetableRepository timetableRepository) {
+        mTimetableRepository = timetableRepository;
+
         fetchDataTask();
     }
 

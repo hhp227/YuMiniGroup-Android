@@ -23,6 +23,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.databinding.ActivityUpdateReplyBinding;
 import com.hhp227.yu_minigroup.databinding.ModifyTextBinding;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.UpdateReplyViewModel;
 
 public class UpdateReplyActivity extends AppCompatActivity {
@@ -36,7 +37,7 @@ public class UpdateReplyActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = DataBindingUtil.setContentView(this, R.layout.activity_update_reply);
-        mViewModel = new ViewModelProvider(this).get(UpdateReplyViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(UpdateReplyViewModel.class);
 
         setAppBar(mBinding.toolbar);
         mBinding.rvWrite.setAdapter(new RecyclerView.Adapter<Holder>() {

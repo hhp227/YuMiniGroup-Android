@@ -8,9 +8,11 @@ import com.hhp227.yu_minigroup.helper.Callback;
 import java.util.List;
 
 public class SemesterTimeTableViewModel extends ListViewModel<List<String>> {
-    private final TimetableRepository mTimetableRepository = new TimetableRepository();
+    private final TimetableRepository mTimetableRepository;
 
-    public SemesterTimeTableViewModel() {
+    public SemesterTimeTableViewModel(TimetableRepository timetableRepository) {
+        mTimetableRepository = timetableRepository;
+
         fetchDataTask();
     }
 

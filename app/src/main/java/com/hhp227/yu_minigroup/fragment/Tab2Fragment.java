@@ -21,6 +21,7 @@ import com.hhp227.yu_minigroup.databinding.FragmentTab2Binding;
 import com.hhp227.yu_minigroup.databinding.HeaderCalendarBinding;
 import com.hhp227.yu_minigroup.databinding.ScheduleItemBinding;
 import com.hhp227.yu_minigroup.helper.DateUtil;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.viewmodel.Tab2ViewModel;
 
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ public class Tab2Fragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentTab2Binding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(Tab2ViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(Tab2ViewModel.class);
         mAdapter = new CalendarAdapter();
         return mBinding.getRoot();
     }

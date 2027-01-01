@@ -33,6 +33,7 @@ import com.hhp227.yu_minigroup.adapter.ArticleListAdapter;
 import com.hhp227.yu_minigroup.databinding.FragmentTab1Binding;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.handler.OnFragmentTab1EventListener;
+import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.helper.ShareHelper;
 import com.hhp227.yu_minigroup.viewmodel.Tab1ViewModel;
 
@@ -66,7 +67,7 @@ public class Tab1Fragment extends Fragment implements OnFragmentTab1EventListene
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = FragmentTab1Binding.inflate(inflater, container, false);
-        mViewModel = new ViewModelProvider(this).get(Tab1ViewModel.class);
+        mViewModel = new ViewModelProvider(this, InjectorUtils.provideViewModelFactory()).get(Tab1ViewModel.class);
         mAdapter = new ArticleListAdapter();
         mArticleActivityResultLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {

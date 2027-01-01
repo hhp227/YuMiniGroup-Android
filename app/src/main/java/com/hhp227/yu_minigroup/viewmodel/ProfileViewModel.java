@@ -21,7 +21,7 @@ public class ProfileViewModel extends ViewModel {
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final ProfileRepository mProfileRepository = new ProfileRepository();
+    private final ProfileRepository mProfileRepository;
 
     private final MutableLiveData<Boolean> mLoading = new MutableLiveData<>(false);
 
@@ -36,7 +36,9 @@ public class ProfileViewModel extends ViewModel {
     // 아직 읽지 못했으면 null이고, 이때는 설정을 바꿀 수 없다
     private final MutableLiveData<ProfileVisibility> mVisibility = new MutableLiveData<>();
 
-    public ProfileViewModel() {
+    public ProfileViewModel(ProfileRepository profileRepository) {
+        mProfileRepository = profileRepository;
+
         fetchVisibility();
     }
 

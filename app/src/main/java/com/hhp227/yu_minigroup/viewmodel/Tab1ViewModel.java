@@ -42,19 +42,20 @@ public class Tab1ViewModel extends ViewModel {
 
     private final ArticleRepository articleRepository;
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
     // 승인 없이 가입하는 소모임인지. 확인되기 전에는 게시글 본문이 공유되지 않게 false로 둔다
     private boolean mIsOpenGroup = false;
 
-    public Tab1ViewModel(SavedStateHandle savedStateHandle) {
+    public Tab1ViewModel(SavedStateHandle savedStateHandle, ArticleRepository articleRepository, GroupRepository groupRepository) {
+        this.articleRepository = articleRepository;
+        mGroupRepository = groupRepository;
         mSavedStateHandle = savedStateHandle;
         mIsAdmin = savedStateHandle.get("admin");
         mGroupId = savedStateHandle.get("grp_id");
         mGroupName = savedStateHandle.get("grp_nm");
         mGroupImage = savedStateHandle.get("grp_img");
         mKey = savedStateHandle.get("key");
-        articleRepository = new ArticleRepository(mGroupId, mKey);
 
         setLoading(false);
         setOffset(1);

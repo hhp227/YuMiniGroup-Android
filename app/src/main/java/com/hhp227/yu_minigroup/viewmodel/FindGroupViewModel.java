@@ -26,9 +26,11 @@ public class FindGroupViewModel extends ListViewModel<Map.Entry<String, GroupIte
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
 
-    private final GroupRepository mGroupRepository = new GroupRepository();
+    private final GroupRepository mGroupRepository;
 
-    public FindGroupViewModel() {
+    public FindGroupViewModel(GroupRepository groupRepository) {
+        mGroupRepository = groupRepository;
+
         fetchNextPage();
     }
 

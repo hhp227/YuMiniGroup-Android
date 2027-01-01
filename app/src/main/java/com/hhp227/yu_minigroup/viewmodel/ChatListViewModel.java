@@ -15,7 +15,7 @@ public class ChatListViewModel extends ListViewModel<ChatRoomItem> {
     // 메시지 하나에도 여러 곳이 함께 바뀌므로 잠깐 모았다가 한 번만 다시 읽는다
     private static final long REFRESH_DELAY_MILLIS = 300;
 
-    private final ChatRepository mChatRepository = new ChatRepository();
+    private final ChatRepository mChatRepository;
 
     private final User mUser = AppController.getInstance().getPreferenceManager().getUser();
 
@@ -24,6 +24,10 @@ public class ChatListViewModel extends ListViewModel<ChatRoomItem> {
     private boolean mRefreshScheduled;
 
     private int mRequestId;
+
+    public ChatListViewModel(ChatRepository chatRepository) {
+        mChatRepository = chatRepository;
+    }
 
     @Override
     protected void onCleared() {

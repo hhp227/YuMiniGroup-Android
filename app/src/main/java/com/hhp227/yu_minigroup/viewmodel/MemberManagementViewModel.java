@@ -20,11 +20,12 @@ public class MemberManagementViewModel extends ViewModel {
 
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
 
-    private final UserRepository mUserRepository = new UserRepository();
+    private final UserRepository mUserRepository;
 
     private final String mGroupKey;
 
-    public MemberManagementViewModel(SavedStateHandle savedStateHandle) {
+    public MemberManagementViewModel(SavedStateHandle savedStateHandle, UserRepository userRepository) {
+        mUserRepository = userRepository;
         mGroupKey = savedStateHandle.get(GROUP_KEY);
 
         fetchMemberList();
