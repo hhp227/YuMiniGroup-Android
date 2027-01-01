@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class ChatViewModel extends ViewModel {
-    private static final int LIMIT = 15;
+    private static final int LIMIT = 50;
 
     private static final int LOCAL_IMAGE_LIMIT = 120;
 
