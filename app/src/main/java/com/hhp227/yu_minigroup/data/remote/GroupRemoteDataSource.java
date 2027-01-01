@@ -127,14 +127,14 @@ public class GroupRemoteDataSource {
         query.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                List<GroupItem> popularItemList = new ArrayList<>();
+                List<Map.Entry<String, GroupItem>> popularItemList = new ArrayList<>();
 
                 // 정렬 결과는 오름차순으로 오므로 앞쪽에 넣어 회원수가 많은 순으로 뒤집는다.
                 for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
                     GroupItem value = snapshot.getValue(GroupItem.class);
 
                     if (value != null) {
-                        popularItemList.add(0, value);
+                        popularItemList.add(0, new AbstractMap.SimpleEntry<>(snapshot.getKey(), value));
                     }
                 }
                 callback.onSuccess(popularItemList);

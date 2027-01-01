@@ -32,7 +32,7 @@ public class GroupMainViewModel extends ViewModel {
 
     private final MutableLiveData<List<Map.Entry<String, Object>>> mGroupItemList = new MutableLiveData<>();
 
-    private final MutableLiveData<List<GroupItem>> mPopularGroupItemList = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<Map.Entry<String, GroupItem>>> mPopularGroupItemList = new MutableLiveData<>(Collections.emptyList());
 
     private final MutableLiveData<NativeAd> mNativeAd = new MutableLiveData<>();
 
@@ -72,7 +72,7 @@ public class GroupMainViewModel extends ViewModel {
         return mGroupItemList;
     }
 
-    public LiveData<List<GroupItem>> getPopularItemList() {
+    public LiveData<List<Map.Entry<String, GroupItem>>> getPopularItemList() {
         return mPopularGroupItemList;
     }
 
@@ -238,7 +238,7 @@ public class GroupMainViewModel extends ViewModel {
             @Override
             public <T> void onSuccess(T data) {
                 mLoading.postValue(false);
-                mPopularGroupItemList.postValue((List<GroupItem>) data);
+                mPopularGroupItemList.postValue((List<Map.Entry<String, GroupItem>>) data);
             }
 
             @Override

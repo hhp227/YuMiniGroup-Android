@@ -89,7 +89,7 @@ public class GroupInfoFragment extends DialogFragment {
         mViewModel.getType().observe(getViewLifecycleOwner(), type -> {
             switch (type) {
                 case TYPE_REQUEST:
-                    // 메인화면의 추천 모임에서 신청하면 화면을 닫지 않고 목록만 갱신하게 한다
+                    // 메인화면의 추천 모임이나 인기 모임에서 신청하면 화면을 닫지 않고 목록만 갱신하게 한다
                     if (getActivity() instanceof MainActivity) {
                         getParentFragmentManager().setFragmentResult(REQUEST_JOIN, Bundle.EMPTY);
                         dismiss();
@@ -103,7 +103,11 @@ public class GroupInfoFragment extends DialogFragment {
                     }
                     break;
                 case TYPE_CANCEL:
-                    ((RequestActivity) requireActivity()).refresh();
+                    if (getActivity() instanceof MainActivity) {
+                        getParentFragmentManager().setFragmentResult(REQUEST_JOIN, Bundle.EMPTY);
+                    } else {
+                        ((RequestActivity) requireActivity()).refresh();
+                    }
                     GroupInfoFragment.this.dismiss();
                     break;
             }

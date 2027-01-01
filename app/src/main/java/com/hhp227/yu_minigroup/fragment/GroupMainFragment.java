@@ -241,7 +241,11 @@ public class GroupMainFragment extends Fragment implements OnFragmentGroupMainEv
 
     private void showGroupInfo(String key, GroupItem groupItem) {
         if (getChildFragmentManager().findFragmentByTag("dialog") == null) {
-            GroupInfoFragment.newInstance(key, groupItem, GroupInfoViewModel.TYPE_REQUEST).show(getChildFragmentManager(), "dialog");
+            User user = mViewModel.getUser();
+            // 인기 모임에는 가입 신청중인 그룹도 있으므로 그때는 신청을 취소할 수 있게 한다
+            boolean isPending = user != null && groupItem.getMembers() != null && Boolean.FALSE.equals(groupItem.getMembers().get(user.getUid()));
+
+            GroupInfoFragment.newInstance(key, groupItem, isPending ? GroupInfoViewModel.TYPE_CANCEL : GroupInfoViewModel.TYPE_REQUEST).show(getChildFragmentManager(), "dialog");
         }
     }
 

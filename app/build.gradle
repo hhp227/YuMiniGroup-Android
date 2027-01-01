@@ -8,8 +8,8 @@ android {
         applicationId "com.hhp227.yu_minigroup"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 24
-        versionName "1.54"
+        versionCode 25
+        versionName "1.55"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
