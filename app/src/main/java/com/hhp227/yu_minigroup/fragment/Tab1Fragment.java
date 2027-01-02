@@ -83,6 +83,7 @@ public class Tab1Fragment extends Fragment implements OnFragmentTab1EventListene
                     articleItem.setImages(result.getData().getStringArrayListExtra("img")); // firebase data
                     articleItem.setReplyCount(result.getData().getStringExtra("cmmt_cnt"));
                     articleItem.setYoutube(result.getData().getParcelableExtra("youtube"));
+                    articleItem.setPoll(result.getData().getParcelableExtra("poll"));
                     mViewModel.updateArticleItem(position, new AbstractMap.SimpleEntry<>(key, articleItem));
                 } else {
                     mViewModel.refresh();

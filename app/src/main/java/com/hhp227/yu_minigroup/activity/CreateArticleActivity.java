@@ -31,10 +31,12 @@ import com.google.android.material.snackbar.Snackbar;
 import com.hhp227.yu_minigroup.R;
 import com.hhp227.yu_minigroup.adapter.WriteListAdapter;
 import com.hhp227.yu_minigroup.databinding.ActivityCreateArticleBinding;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.handler.OnActivityCreateArticleEventListener;
 import com.hhp227.yu_minigroup.helper.BitmapUtil;
 import com.hhp227.yu_minigroup.helper.InjectorUtils;
+import com.hhp227.yu_minigroup.ui.PollEditDialog;
 import com.hhp227.yu_minigroup.viewmodel.CreateArticleViewModel;
 
 import java.io.File;
@@ -220,6 +222,9 @@ public class CreateArticleActivity extends AppCompatActivity implements OnActivi
                     mYouTubeSearchActivityResultLauncher.launch(ysIntent);
                 }
                 return true;
+            case WriteListAdapter.GROUP_EDIT_POLL:
+                editPoll();
+                return true;
         }
         return false;
     }
@@ -232,6 +237,27 @@ public class CreateArticleActivity extends AppCompatActivity implements OnActivi
     @Override
     public void onVideoClick(View view) {
         showContextMenu(view);
+    }
+
+    @Override
+    public void onPollClick(View view) {
+        if (mViewModel.getPollItem() != null) {
+            mViewModel.setMessage("투표는 하나만 첨부 할수 있습니다.");
+        } else {
+            PollEditDialog.show(this, null, pollItem -> mViewModel.setPollItem(pollItem));
+        }
+    }
+
+    private void editPoll() {
+        PollItem pollItem = mViewModel.getPollItem();
+
+        if (pollItem != null) {
+            if (pollItem.totalVoteCount() > 0) {
+                mViewModel.setMessage("이미 투표한 사람이 있어 투표를 수정할 수 없습니다.");
+            } else {
+                PollEditDialog.show(this, pollItem, editedItem -> mViewModel.setPollItem(editedItem));
+            }
+        }
     }
 
     private void setAppBar(Toolbar toolbar) {
@@ -260,7 +286,7 @@ public class CreateArticleActivity extends AppCompatActivity implements OnActivi
         });
         mViewModel.getMessage().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
-                Snackbar.make(getCurrentFocus(), message, Snackbar.LENGTH_LONG).setAction("Action", null).show();
+                Snackbar.make(mBinding.getRoot(), message, Snackbar.LENGTH_LONG).setAction("Action", null).show();
             }
         });
     }

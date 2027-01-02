@@ -26,11 +26,13 @@ import com.hhp227.yu_minigroup.adapter.ReplyListAdapter;
 import com.hhp227.yu_minigroup.databinding.ActivityArticleBinding;
 import com.hhp227.yu_minigroup.databinding.ArticleDetailBinding;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.ReplyItem;
 import com.hhp227.yu_minigroup.fragment.Tab1Fragment;
 import com.hhp227.yu_minigroup.handler.OnActivityArticleEventListener;
 import com.hhp227.yu_minigroup.helper.InjectorUtils;
 import com.hhp227.yu_minigroup.helper.ReportHelper;
+import com.hhp227.yu_minigroup.ui.PollView;
 import com.hhp227.yu_minigroup.viewmodel.ArticleViewModel;
 
 import java.util.ArrayList;
@@ -61,6 +63,17 @@ public class ArticleActivity extends AppCompatActivity implements OnActivityArti
         mActivityArticleBinding.setHandler(this);
         setAppBar(mActivityArticleBinding.toolbar);
         mArticleDetailBinding.setHandler(this);
+        mArticleDetailBinding.pollView.setOnPollListener(new PollView.OnPollListener() {
+            @Override
+            public void onVote(Integer optionIndex) {
+                mViewModel.vote(optionIndex);
+            }
+
+            @Override
+            public void onVotersClick(int optionIndex) {
+                mViewModel.fetchVoters(optionIndex);
+            }
+        });
         mActivityArticleBinding.lvArticle.addHeaderView(mArticleDetailBinding.getRoot());
         mActivityArticleBinding.lvArticle.setAdapter(mAdapter);
         registerForContextMenu(mActivityArticleBinding.lvArticle);
@@ -96,6 +109,7 @@ public class ArticleActivity extends AppCompatActivity implements OnActivityArti
             case 1:
                 Intent modifyIntent = new Intent(this, CreateArticleActivity.class);
                 ArticleItem articleItem = mViewModel.getArticle().getValue();
+                PollItem pollItem = mViewModel.getPoll().getValue();
 
                 if (articleItem != null) {
                     modifyIntent.putExtra("grp_id", mViewModel.mGroupId);
@@ -103,6 +117,7 @@ public class ArticleActivity extends AppCompatActivity implements OnActivityArti
                     modifyIntent.putExtra("txt", articleItem.getContent());
                     modifyIntent.putStringArrayListExtra("img", (ArrayList<String>) articleItem.getImages());
                     modifyIntent.putExtra("vid", articleItem.getYoutube());
+                    modifyIntent.putExtra("poll", pollItem != null ? pollItem : articleItem.getPoll());
                     modifyIntent.putExtra("grp_key", mViewModel.mGroupKey);
                     modifyIntent.putExtra("artl_key", mViewModel.mArticleKey);
                     modifyIntent.putExtra("type", 1);
@@ -245,12 +260,29 @@ public class ArticleActivity extends AppCompatActivity implements OnActivityArti
                 startActivity(intent);
             });
         });
+        mViewModel.getPoll().observe(this, pollItem -> mArticleDetailBinding.pollView.setPoll(pollItem, mViewModel.getUser().getUid()));
+        mViewModel.isVoteFailed().observe(this, isVoteFailed -> {
+            if (isVoteFailed) {
+                mArticleDetailBinding.pollView.reset();
+            }
+        });
+        mViewModel.getVoters().observe(this, voters -> {
+            if (voters != null) {
+                mViewModel.clearVoters();
+                new AlertDialog.Builder(this)
+                        .setTitle(voters.getKey() + " (" + voters.getValue().size() + "명)")
+                        .setItems(voters.getValue().toArray(new String[0]), null)
+                        .setPositiveButton("확인", null)
+                        .show();
+            }
+        });
         mViewModel.isArticleUpdated().observe(this, isUpdateArticle -> {
             if (isUpdateArticle) {
                 ArticleItem articleItem = mViewModel.getArticle().getValue();
 
                 if (articleItem != null) {
                     Intent intent = new Intent(getApplicationContext(), Tab1Fragment.class);
+                    PollItem pollItem = mViewModel.getPoll().getValue();
 
                     intent.putExtra("position", mViewModel.mPosition);
                     intent.putExtra("sbjt", articleItem.getTitle());
@@ -258,6 +290,7 @@ public class ArticleActivity extends AppCompatActivity implements OnActivityArti
                     intent.putStringArrayListExtra("img", (ArrayList<String>) articleItem.getImages());
                     intent.putExtra("cmmt_cnt", articleItem.getReplyCount());
                     intent.putExtra("youtube", articleItem.getYoutube());
+                    intent.putExtra("poll", pollItem != null ? pollItem : articleItem.getPoll());
                     setResult(RESULT_OK, intent);
                 }
             }

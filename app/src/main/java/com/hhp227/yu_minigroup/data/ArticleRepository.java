@@ -3,6 +3,7 @@ package com.hhp227.yu_minigroup.data;
 import android.graphics.Bitmap;
 
 import com.hhp227.yu_minigroup.data.remote.ArticleRemoteDataSource;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.helper.Callback;
@@ -44,16 +45,28 @@ public class ArticleRepository {
         mArticleRemoteDataSource.getArticleData(articleKey, callback);
     }
 
-    public void addArticle(User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
-        mArticleRemoteDataSource.addArticle(user, title, content, imageList, youTubeItem, callback);
+    public void addArticle(User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, PollItem pollItem, Callback callback) {
+        mArticleRemoteDataSource.addArticle(user, title, content, imageList, youTubeItem, pollItem, callback);
     }
 
-    public void setArticle(String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
-        mArticleRemoteDataSource.setArticle(articleKey, title, content, imageList, youTubeItem, callback);
+    public void setArticle(String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, PollItem pollItem, Callback callback) {
+        mArticleRemoteDataSource.setArticle(articleKey, title, content, imageList, youTubeItem, pollItem, callback);
     }
 
     public void removeArticle(String articleKey, Callback callback) {
         mArticleRemoteDataSource.removeArticle(articleKey, callback);
+    }
+
+    public void setPollListener(String articleKey, Callback callback) {
+        mArticleRemoteDataSource.setPollListener(articleKey, callback);
+    }
+
+    public void removePollListener() {
+        mArticleRemoteDataSource.removePollListener();
+    }
+
+    public void vote(String articleKey, String uid, long pollCreatedAt, Integer optionIndex, Callback callback) {
+        mArticleRemoteDataSource.vote(articleKey, uid, pollCreatedAt, optionIndex, callback);
     }
 
     public void addArticleImage(String cookie, Bitmap bitmap, Callback callback) {

@@ -84,6 +84,16 @@
                             android:contentDescription="동영상"
                             android:onClick="@{handler::onVideoClick}" />
 
+                    <ImageButton
+                            android:id="@+id/ib_poll"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_baseline_poll_24"
+                            android:background="?android:attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="투표"
+                            android:onClick="@{handler::onPollClick}" />
+
                 </LinearLayout>
 
             </LinearLayout>

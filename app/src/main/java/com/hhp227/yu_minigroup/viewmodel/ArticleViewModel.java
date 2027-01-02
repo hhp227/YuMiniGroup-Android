@@ -11,15 +11,20 @@ import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.data.ArticleRepository;
 import com.hhp227.yu_minigroup.data.ReplyRepository;
+import com.hhp227.yu_minigroup.data.UserRepository;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.ReplyItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
 
+import java.util.AbstractMap;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ArticleViewModel extends ViewModel {
     public Boolean mIsAuthorized;
@@ -34,6 +39,12 @@ public class ArticleViewModel extends ViewModel {
 
     private final MutableLiveData<List<Map.Entry<String, ReplyItem>>> mReplyItemList = new MutableLiveData<>(Collections.emptyList());
 
+    private final MutableLiveData<PollItem> mPoll = new MutableLiveData<>();
+
+    private final MutableLiveData<Boolean> mVoteFailed = new MutableLiveData<>(false);
+
+    private final MutableLiveData<Map.Entry<String, List<String>>> mVoters = new MutableLiveData<>();
+
     private final CookieManager mCookieManager = AppController.getInstance().getCookieManager();
 
     private final PreferenceManager mPreferenceManager = AppController.getInstance().getPreferenceManager();
@@ -44,9 +55,12 @@ public class ArticleViewModel extends ViewModel {
 
     private final ReplyRepository mReplyRepository;
 
-    public ArticleViewModel(SavedStateHandle savedStateHandle, ArticleRepository articleRepository, ReplyRepository replyRepository) {
+    private final UserRepository mUserRepository;
+
+    public ArticleViewModel(SavedStateHandle savedStateHandle, ArticleRepository articleRepository, ReplyRepository replyRepository, UserRepository userRepository) {
         mArticleRepository = articleRepository;
         mReplyRepository = replyRepository;
+        mUserRepository = userRepository;
         mSavedStateHandle = savedStateHandle;
         mGroupId = savedStateHandle.get("grp_id");
         mGroupName = savedStateHandle.get("grp_nm");
@@ -58,6 +72,30 @@ public class ArticleViewModel extends ViewModel {
 
         fetchArticleData(false);
         setArticle(new ArticleItem("", "", "", "", Collections.emptyList(), null, "", false, 0));
+        observePoll();
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        mArticleRepository.removePollListener();
+    }
+
+    public LiveData<PollItem> getPoll() {
+        return mPoll;
+    }
+
+    public LiveData<Boolean> isVoteFailed() {
+        return mVoteFailed;
+    }
+
+    // 항목 이름과 그 항목에 투표한 사람들의 이름
+    public LiveData<Map.Entry<String, List<String>>> getVoters() {
+        return mVoters;
+    }
+
+    public void clearVoters() {
+        mVoters.setValue(null);
     }
 
     public void setLoading(boolean bool) {
@@ -157,6 +195,81 @@ public class ArticleViewModel extends ViewModel {
         } else {
             setReplyError("댓글을 입력하세요.");
         }
+    }
+
+    public void vote(Integer optionIndex) {
+        PollItem pollItem = mPoll.getValue();
+
+        if (pollItem != null) {
+            mArticleRepository.vote(mArticleKey, getUser().getUid(), pollItem.getCreatedAt(), optionIndex, new Callback() {
+                @Override
+                public <T> void onSuccess(T data) {
+                    setArticleUpdated(true); // 목록으로 돌아가면 참여 인원이 맞도록 결과에 담는다
+                    setMessage(data != null ? "투표했습니다." : "투표를 취소했습니다.");
+                }
+
+                @Override
+                public void onFailure(Throwable throwable) {
+                    mVoteFailed.postValue(true);
+                    setMessage(throwable.getMessage());
+                }
+
+                @Override
+                public void onLoading() {}
+            });
+        }
+    }
+
+    public void fetchVoters(int optionIndex) {
+        PollItem pollItem = mPoll.getValue();
+
+        if (pollItem != null && !pollItem.isAnonymous() && optionIndex < pollItem.optionCount()) {
+            List<String> uidList = pollItem.voters(optionIndex);
+            List<String> nameList = new ArrayList<>();
+            AtomicInteger remaining = new AtomicInteger(uidList.size());
+
+            for (String uid : uidList) {
+                mUserRepository.getUserName(uid, new Callback() {
+                    @Override
+                    public <T> void onSuccess(T data) {
+                        complete((String) data);
+                    }
+
+                    @Override
+                    public void onFailure(Throwable throwable) {
+                        complete(null);
+                    }
+
+                    @Override
+                    public void onLoading() {}
+
+                    private void complete(String name) {
+                        nameList.add(name != null && !name.isEmpty() ? name : "알 수 없음");
+                        if (remaining.decrementAndGet() == 0) {
+                            Collections.sort(nameList);
+                            mVoters.postValue(new AbstractMap.SimpleEntry<>(pollItem.getOptions().get(optionIndex), nameList));
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    private void observePoll() {
+        mArticleRepository.setPollListener(mArticleKey, new Callback() {
+            @Override
+            public <T> void onSuccess(T data) {
+                mPoll.postValue((PollItem) data);
+            }
+
+            @Override
+            public void onFailure(Throwable throwable) {
+                setMessage(throwable.getMessage());
+            }
+
+            @Override
+            public void onLoading() {}
+        });
     }
 
     public void deleteArticle() {

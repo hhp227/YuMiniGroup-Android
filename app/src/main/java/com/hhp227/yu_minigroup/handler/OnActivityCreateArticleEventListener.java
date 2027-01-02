@@ -6,4 +6,6 @@ public interface OnActivityCreateArticleEventListener {
     void onImageClick(View view);
 
     void onVideoClick(View view);
+
+    void onPollClick(View view);
 }

@@ -121,6 +121,15 @@
                     app:youtube="@{articleItem.youtube}"
                     tools:visibility="gone" />
 
+            <com.hhp227.yu_minigroup.ui.PollView
+                    android:id="@+id/poll_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_marginRight="5dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp" />
+
         </LinearLayout>
 
     </LinearLayout>

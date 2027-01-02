@@ -150,6 +150,55 @@
 
                     </RelativeLayout>
 
+                    <LinearLayout
+                            android:id="@+id/ll_poll"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="15dp"
+                            android:layout_marginRight="15dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_poll_summary"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="12dp"
+                            android:visibility="@{articleItem.poll != null ? View.VISIBLE : View.GONE}">
+
+                        <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:src="@drawable/ic_baseline_poll_24" />
+
+                        <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingLeft="10dp">
+
+                            <TextView
+                                    android:id="@+id/tv_poll_question"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:singleLine="true"
+                                    android:text="@{articleItem.poll.question}"
+                                    android:textColor="@android:color/black"
+                                    android:textSize="14dp"
+                                    android:textStyle="bold"
+                                    tools:text="Question" />
+
+                            <TextView
+                                    android:id="@+id/tv_poll_summary"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@{articleItem.poll.summaryText()}"
+                                    android:textColor="#a0a3a7"
+                                    android:textSize="13dp"
+                                    tools:text="공개 투표 · 항목 3개 · 4명 참여" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <LinearLayout

@@ -16,6 +16,8 @@ public class ArticleItem implements Parcelable {
 
     private YouTubeItem youtube;
 
+    private PollItem poll;
+
     public ArticleItem() {
     }
 
@@ -42,6 +44,7 @@ public class ArticleItem implements Parcelable {
         replyCount = in.readString();
         images = in.createStringArrayList();
         youtube = in.readParcelable(YouTubeItem.class.getClassLoader());
+        poll = in.readParcelable(PollItem.class.getClassLoader());
     }
 
     public static final Creator<ArticleItem> CREATOR = new Creator<ArticleItem>() {
@@ -104,6 +107,14 @@ public class ArticleItem implements Parcelable {
         this.youtube = youtube;
     }
 
+    public PollItem getPoll() {
+        return poll;
+    }
+
+    public void setPoll(PollItem poll) {
+        this.poll = poll;
+    }
+
     public String getReplyCount() {
         return replyCount;
     }
@@ -144,5 +155,6 @@ public class ArticleItem implements Parcelable {
         parcel.writeString(replyCount);
         parcel.writeStringList(images);
         parcel.writeParcelable(youtube, i);
+        parcel.writeParcelable(poll, i);
     }
 }

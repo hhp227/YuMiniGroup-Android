@@ -14,6 +14,7 @@ import com.hhp227.yu_minigroup.app.AppController;
 import com.hhp227.yu_minigroup.app.EndPoint;
 import com.hhp227.yu_minigroup.data.ArticleRepository;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
 import com.hhp227.yu_minigroup.helper.Callback;
 import com.hhp227.yu_minigroup.helper.PreferenceManager;
@@ -45,6 +46,7 @@ public class CreateArticleViewModel extends ViewModel {
         String title = mSavedStateHandle.get("sbjt");
         String content = mSavedStateHandle.get("txt");
         YouTubeItem youTubeItem = mSavedStateHandle.get("vid");
+        PollItem pollItem = mSavedStateHandle.get("poll");
 
         setContentList(new ArrayList<Object>() {
             {
@@ -64,6 +66,9 @@ public class CreateArticleViewModel extends ViewModel {
                     } else {
                         add(youTubeItem);
                     }
+                }
+                if (pollItem != null) {
+                    add(pollItem);
                 }
             }
         });
@@ -116,6 +121,32 @@ public class CreateArticleViewModel extends ViewModel {
 
     public boolean hasYoutubeItem() {
         return getYouTubeItem() != null;
+    }
+
+    public PollItem getPollItem() {
+        List<Object> list = mContentList.getValue();
+
+        if (list != null) {
+            for (Object item : list) {
+                if (item instanceof PollItem) {
+                    return (PollItem) item;
+                }
+            }
+        }
+        return null;
+    }
+
+    // 투표는 글에 하나만 첨부하므로 이미 있으면 그 자리에서 바꾼다
+    public void setPollItem(PollItem pollItem) {
+        List<Object> contentList = new ArrayList<>(Objects.requireNonNull(mContentList.getValue()));
+        int position = contentList.indexOf(getPollItem());
+
+        if (position > -1) {
+            contentList.set(position, pollItem);
+        } else {
+            contentList.add(pollItem);
+        }
+        setContentList(contentList);
     }
 
     public <T> void addItem(T content) {
@@ -180,7 +211,7 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionCreate(final String title, final String content) {
-        articleRepository.addArticle(mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.addArticle(mPreferenceManager.getUser(), title, content, mImageList, getYouTubeItem(), getPollItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 setProgress(-1);
@@ -202,7 +233,7 @@ public class CreateArticleViewModel extends ViewModel {
     }
 
     private void actionUpdate(final String title, final String content) {
-        articleRepository.setArticle(mArticleKey, title, content, mImageList, getYouTubeItem(), new Callback() {
+        articleRepository.setArticle(mArticleKey, title, content, mImageList, getYouTubeItem(), getPollItem(), new Callback() {
             @Override
             public <T> void onSuccess(T data) {
                 if (data != null) {
@@ -231,7 +262,7 @@ public class CreateArticleViewModel extends ViewModel {
         articleRepository.addArticleImage(mCookieManager.getCookie(EndPoint.LOGIN), bitmap, new Callback() {
             @Override
             public <T> void onSuccess(T data) {
-                uploadProcess(title, content, contentList, position, (String) data, false);
+                uploadProcess(title, content, contentList, position, (String) data, true);
             }
 
             @Override
@@ -247,14 +278,14 @@ public class CreateArticleViewModel extends ViewModel {
         });
     }
 
-    private void uploadProcess(Spannable spannableTitle, Spannable spannableContent, List<Object> contentList, int position, String imageUrl, boolean isYoutube) {
-        if (!isYoutube)
+    private void uploadProcess(Spannable spannableTitle, Spannable spannableContent, List<Object> contentList, int position, String imageUrl, boolean isImage) {
+        if (isImage)
             mImageList.add(imageUrl);
         setProgress((int) ((double) (position) / (contentList.size() - 1) * 100));
         try {
             if (position < contentList.size() - 1) {
                 position++;
-                Thread.sleep(isYoutube ? 0 : 700);
+                Thread.sleep(isImage ? 700 : 0);
 
                 // 분기
                 itemTypeCheck(position, spannableTitle, spannableContent, contentList);
@@ -279,12 +310,14 @@ public class CreateArticleViewModel extends ViewModel {
         } else if (contentList.get(position) instanceof String) {
             String imageSrc = (String) contentList.get(position);
 
-            uploadProcess(spannableTitle, spannableContent, contentList, position, imageSrc, false);
+            uploadProcess(spannableTitle, spannableContent, contentList, position, imageSrc, true);
         } else if (contentList.get(position) instanceof YouTubeItem) {
             YouTubeItem youTubeItem = (YouTubeItem) contentList.get(position);
 
             youTubeItem.position = mImageList.size(); // 앞에서부터 처리하므로 지금까지 담긴 이미지 수가 곧 영상의 위치다
-            uploadProcess(spannableTitle, spannableContent, contentList, position, youTubeItem.videoId, true);
+            uploadProcess(spannableTitle, spannableContent, contentList, position, null, false);
+        } else if (contentList.get(position) instanceof PollItem) {
+            uploadProcess(spannableTitle, spannableContent, contentList, position, null, false);
         }
     }
 }

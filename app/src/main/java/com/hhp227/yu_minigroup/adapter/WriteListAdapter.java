@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 public class WriteListAdapter extends RecyclerView.Adapter {
+    public static final int GROUP_EDIT_POLL = 4; // 작성 화면의 메뉴 그룹 번호. 0~3은 이미 쓰고 있다
+
     private static final int TYPE_TEXT = 0;
 
     private static final int TYPE_CONTENT = 1;
@@ -93,6 +95,14 @@ public class WriteListAdapter extends RecyclerView.Adapter {
                 view.setOnCreateContextMenuListener((menu, v, menuInfo) -> {
                     menu.setHeaderTitle("작업 선택");
                     menu.add(0, getAdapterPosition(), Menu.NONE, "삭제");
+                });
+                view.showContextMenu();
+            });
+            mBinding.tvPollPreview.setOnClickListener(view -> {
+                view.setOnCreateContextMenuListener((menu, v, menuInfo) -> {
+                    menu.setHeaderTitle("작업 선택");
+                    menu.add(0, getAdapterPosition(), Menu.NONE, "삭제");
+                    menu.add(GROUP_EDIT_POLL, Menu.NONE, Menu.NONE, "수정");
                 });
                 view.showContextMenu();
             });

@@ -58,7 +58,8 @@ public final class InjectorUtils {
                 return new ArticleViewModel(
                         savedStateHandle,
                         new ArticleRepository(savedStateHandle.get("grp_id"), savedStateHandle.get("grp_key")),
-                        new ReplyRepository(savedStateHandle.get("artl_key"))
+                        new ReplyRepository(savedStateHandle.get("artl_key")),
+                        new UserRepository()
                 );
             }),
             new ViewModelInitializer<>(ChatListViewModel.class, extras -> new ChatListViewModel(new ChatRepository())),

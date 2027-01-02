@@ -13,12 +13,15 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseException;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
 import com.google.firebase.database.Query;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.hhp227.yu_minigroup.dto.ArticleItem;
 import com.hhp227.yu_minigroup.dto.GroupItem;
+import com.hhp227.yu_minigroup.dto.PollItem;
 import com.hhp227.yu_minigroup.dto.RecentArticleItem;
 import com.hhp227.yu_minigroup.dto.User;
 import com.hhp227.yu_minigroup.dto.YouTubeItem;
@@ -40,6 +43,10 @@ public class ArticleRemoteDataSource {
     private String mLastKey = null; // 마지막으로 가져온 데이터의 키
 
     private boolean mStopRequestMore = false;
+
+    private DatabaseReference mPollReference;
+
+    private ValueEventListener mPollListener;
 
     public ArticleRemoteDataSource(String groupId, String key) {
         this.mGroupId = groupId;
@@ -213,7 +220,7 @@ public class ArticleRemoteDataSource {
         });
     }
 
-    public void addArticle(User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
+    public void addArticle(User user, String title, String content, List<String> imageList, YouTubeItem youTubeItem, PollItem pollItem, Callback callback) {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Articles");
         DatabaseReference article = databaseReference.child(mGroupKey).push();
 
@@ -226,12 +233,13 @@ public class ArticleRemoteDataSource {
                 put("content", TextUtils.isEmpty(content) ? null : content);
                 put("images", imageList);
                 put("youtube", youTubeItem);
+                put("poll", pollItem);
             }
         });
         callback.onSuccess(article.getKey());
     }
 
-    public void setArticle(String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, Callback callback) {
+    public void setArticle(String articleKey, String title, String content, List<String> imageList, YouTubeItem youTubeItem, PollItem pollItem, Callback callback) {
         DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference("Articles");
         Query query = databaseReference.child(mGroupKey).child(articleKey);
 
@@ -245,12 +253,30 @@ public class ArticleRemoteDataSource {
                     final List<String> oldImageList = articleItem.getImages() != null
                             ? new ArrayList<>(articleItem.getImages())
                             : null;
+                    PollItem oldPollItem = articleItem.getPoll();
+                    boolean isSamePoll = oldPollItem != null && pollItem != null && oldPollItem.getCreatedAt() == pollItem.getCreatedAt();
+                    boolean isPollChanged = isSamePoll ? !oldPollItem.hasSameContent(pollItem) : oldPollItem != pollItem;
+                    Map<String, Object> childUpdates = new HashMap<>();
 
+                    // 수정하는 동안 누군가 투표했을 수 있다
+                    if (isSamePoll && isPollChanged && oldPollItem.totalVoteCount() > 0) {
+                        callback.onFailure(new IllegalStateException("이미 투표한 사람이 있어 투표를 수정할 수 없습니다."));
+                        return;
+                    }
                     articleItem.setTitle(title);
                     articleItem.setContent(TextUtils.isEmpty(content) ? null : content);
                     articleItem.setImages(imageList.isEmpty() ? null : imageList);
                     articleItem.setYoutube(youTubeItem);
-                    query.getRef().setValue(articleItem, (error, reference) -> {
+                    childUpdates.put("title", articleItem.getTitle());
+                    childUpdates.put("content", articleItem.getContent());
+                    childUpdates.put("images", articleItem.getImages());
+                    childUpdates.put("youtube", articleItem.getYoutube());
+                    // 글 전체를 덮어쓰면 그 사이에 들어온 투표가 사라지므로, 투표는 바뀌었을 때만 쓴다
+                    if (isPollChanged) {
+                        articleItem.setPoll(pollItem);
+                        childUpdates.put("poll", pollItem);
+                    }
+                    query.getRef().updateChildren(childUpdates, (error, reference) -> {
                         // 수정이 실제로 반영된 뒤에 지워야 실패 시 파일만 날아가는 일이 없다.
                         if (error == null) {
                             StorageCleaner.deleteRemoved(oldImageList, imageList);
@@ -301,6 +327,90 @@ public class ArticleRemoteDataSource {
         articleReference.removeValue();
         replysReference.child(articleKey).removeValue();
         callback.onSuccess(null);
+    }
+
+    /**
+     * 글에 첨부된 투표를 실시간으로 받는다. 투표가 없거나 지워지면 null을 넘긴다.
+     */
+    public void setPollListener(String articleKey, Callback callback) {
+        removePollListener();
+        mPollReference = FirebaseDatabase.getInstance().getReference("Articles").child(mGroupKey).child(articleKey).child("poll");
+        mPollListener = mPollReference.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                callback.onSuccess(dataSnapshot.getValue(PollItem.class));
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    public void removePollListener() {
+        if (mPollListener != null) {
+            mPollReference.removeEventListener(mPollListener);
+            mPollListener = null;
+        }
+    }
+
+    /**
+     * 가입이 승인된 그룹원(members 값이 true)만 투표할 수 있다.
+     *
+     * @param optionIndex 고른 항목의 순번. null이면 투표를 취소한다
+     */
+    public void vote(String articleKey, String uid, long pollCreatedAt, Integer optionIndex, Callback callback) {
+        DatabaseReference databaseReference = FirebaseDatabase.getInstance().getReference();
+
+        databaseReference.child("Groups").child(mGroupKey).child("members").child(uid).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                if (Boolean.TRUE.equals(dataSnapshot.getValue(Boolean.class))) {
+                    runVoteTransaction(databaseReference.child("Articles").child(mGroupKey).child(articleKey).child("poll"), uid, pollCreatedAt, optionIndex, callback);
+                } else {
+                    callback.onFailure(new IllegalStateException("그룹원만 투표할 수 있습니다."));
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                callback.onFailure(databaseError.toException());
+            }
+        });
+    }
+
+    /**
+     * 그 사이 글이나 투표가 지워졌으면 votes만 남은 글이 생기지 않도록 트랜잭션으로 확인하고 쓴다.
+     */
+    private void runVoteTransaction(DatabaseReference pollReference, String uid, long pollCreatedAt, Integer optionIndex, Callback callback) {
+        pollReference.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                PollItem pollItem = currentData.getValue(PollItem.class);
+
+                // 서버 값을 받기 전에는 null로 불리므로 그대로 돌려주면 실제 값으로 다시 불린다
+                if (pollItem != null) {
+                    if (pollItem.getCreatedAt() != pollCreatedAt || (optionIndex != null && optionIndex >= pollItem.optionCount())) {
+                        return Transaction.abort();
+                    }
+                    currentData.child("votes").child(uid).setValue(optionIndex);
+                }
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
+                if (error != null) {
+                    callback.onFailure(error.toException());
+                } else if (!committed || currentData == null || !currentData.exists()) {
+                    callback.onFailure(new IllegalStateException("투표가 수정되었거나 삭제되었습니다."));
+                } else {
+                    callback.onSuccess(optionIndex);
+                }
+            }
+        });
     }
 
     /**

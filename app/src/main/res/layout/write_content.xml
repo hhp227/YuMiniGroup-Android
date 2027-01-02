@@ -6,6 +6,8 @@
     <data>
         <import type="android.view.View" />
 
+        <import type="com.hhp227.yu_minigroup.dto.PollItem" />
+
         <import type="com.hhp227.yu_minigroup.dto.YouTubeItem" />
 
         <variable
@@ -32,8 +34,8 @@
                     android:layout_height="wrap_content"
                     android:adjustViewBounds="true"
                     android:scaleType="fitXY"
-                    android:visibility="@{content != null ? View.VISIBLE : View.GONE}"
-                    app:image="@{content}" />
+                    android:visibility="@{content != null &amp;&amp; !(content instanceof PollItem) ? View.VISIBLE : View.GONE}"
+                    app:image="@{content instanceof PollItem ? null : content}" />
 
             <ImageView
                     android:id="@+id/iv_video_preview"
@@ -43,6 +45,17 @@
                     android:visibility="@{content instanceof YouTubeItem ? View.VISIBLE : View.GONE}"
                     android:layout_marginTop="10dp"
                     android:src="@drawable/video_mark" />
+
+            <TextView
+                    android:id="@+id/tv_poll_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#f2f2f2"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="12dp"
+                    android:text="@{content instanceof PollItem ? ((PollItem) content).previewText() : null}"
+                    android:textColor="@android:color/black"
+                    android:visibility="@{content instanceof PollItem ? View.VISIBLE : View.GONE}" />
 
         </RelativeLayout>
 
