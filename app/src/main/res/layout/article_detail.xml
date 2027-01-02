@@ -10,6 +10,8 @@
 
         <import type="com.hhp227.yu_minigroup.helper.DateUtil" />
 
+        <import type="android.text.TextUtils" />
+
         <import type="android.view.View" />
 
         <import type="java.util.List" />
@@ -103,7 +105,7 @@
                     android:linksClickable="true"
                     android:autoLink="web"
                     android:text="@{articleItem.content}"
-                    android:visibility="@{articleItem.content.empty ? View.GONE : View.VISIBLE}"
+                    android:visibility="@{TextUtils.isEmpty(articleItem.content) ? View.GONE : View.VISIBLE}"
                     tools:text="Contents" />
 
             <LinearLayout
