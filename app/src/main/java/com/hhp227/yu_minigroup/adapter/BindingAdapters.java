@@ -2,6 +2,7 @@ package com.hhp227.yu_minigroup.adapter;
 
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
@@ -318,9 +319,13 @@ public class BindingAdapters {
         }
     }
 
-    /*본문 텍스트가 최대 줄수를 넘어가면 더보기 뷰를 보여준다*/
-    @BindingAdapter("showWhenTruncated")
-    public static void bindShowWhenTruncated(TextView view, TextView contentView) {
+    /*본문 텍스트가 최대 줄수를 넘어가면 더보기 뷰를 보여준다.
+    content를 함께 받아야 재사용된 아이템에 다른 글이 들어올 때마다 다시 계산한다*/
+    @BindingAdapter({"showWhenTruncated", "truncatedContent"})
+    public static void bindShowWhenTruncated(TextView view, TextView contentView, String content) {
+        if (TextUtils.isEmpty(content)) {
+            view.setVisibility(View.GONE);
+        }
         contentView.post(new Runnable() {
             @Override
             public void run() {

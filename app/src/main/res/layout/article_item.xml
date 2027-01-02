@@ -119,7 +119,8 @@
                             android:text="     ...더보기"
                             android:textColor="@android:color/darker_gray"
                             android:visibility="gone"
-                            app:showWhenTruncated="@{tvContent}" />
+                            app:showWhenTruncated="@{tvContent}"
+                            app:truncatedContent="@{articleItem.content}" />
 
                     <RelativeLayout
                             android:id="@+id/rl_article_image"
