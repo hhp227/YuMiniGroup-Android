@@ -1,5 +1,7 @@
 package com.hhp227.yu_minigroup.viewmodel;
 
+import android.net.Uri;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -42,25 +44,10 @@ public class YoutubeSearchViewModel extends ListViewModel<YouTubeItem> {
 
     private void fetchDataTask(String query) {
         setLoading(true);
-        AppController.getInstance().addToRequestQueue(new JsonObjectRequest(Request.Method.GET, EndPoint.URL_YOUTUBE_API + "?part=snippet&key=" + API_KEY + "&q=" + query + "&maxResults=" + LIMIT, null, response -> {
+        AppController.getInstance().addToRequestQueue(new JsonObjectRequest(Request.Method.GET, EndPoint.URL_YOUTUBE_API + "?part=snippet&key=" + API_KEY + "&q=" + Uri.encode(query) + "&type=video&maxResults=" + LIMIT, null, response -> {
             try {
-                List<YouTubeItem> youTubeItems = new ArrayList<>();
-                JSONArray items = response.getJSONArray("items");
-
-                for (int i = 0; i < items.length(); i++) {
-                    JSONObject jsonObject = items.getJSONObject(i);
-                    String id = jsonObject.getJSONObject("id").getString("videoId");
-                    JSONObject snippet = jsonObject.getJSONObject("snippet");
-                    String publishedAt = snippet.getString("publishedAt");
-                    String title = snippet.getString("title");
-                    String thumbnail = snippet.getJSONObject("thumbnails").getJSONObject("medium").getString("url");
-                    String channelTitle = snippet.getString("channelTitle");
-                    YouTubeItem youTubeItem = new YouTubeItem(id, publishedAt, title, thumbnail, channelTitle);
-
-                    youTubeItems.add(youTubeItem);
-                }
                 setLoading(false);
-                setItemList(youTubeItems);
+                setItemList(parseItems(response));
             } catch (JSONException e) {
                 setLoading(false);
                 setMessage(e.getMessage());
@@ -69,5 +56,32 @@ public class YoutubeSearchViewModel extends ListViewModel<YouTubeItem> {
             setLoading(false);
             setMessage(error.getMessage());
         }));
+    }
+
+    // 채널이나 재생목록에는 videoId가 없다. 항목 하나 때문에 목록 전체가 안 나오지 않도록 건너뛴다
+    static List<YouTubeItem> parseItems(JSONObject response) throws JSONException {
+        List<YouTubeItem> youTubeItems = new ArrayList<>();
+        JSONArray items = response.getJSONArray("items");
+
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject jsonObject = items.getJSONObject(i);
+            JSONObject id = jsonObject.optJSONObject("id");
+            JSONObject snippet = jsonObject.optJSONObject("snippet");
+
+            if (id == null || id.optString("videoId").isEmpty() || snippet == null) {
+                continue;
+            }
+            JSONObject thumbnails = snippet.optJSONObject("thumbnails");
+            JSONObject thumbnail = thumbnails != null ? thumbnails.optJSONObject("medium") : null;
+
+            youTubeItems.add(new YouTubeItem(
+                    id.getString("videoId"),
+                    snippet.optString("publishedAt"),
+                    snippet.optString("title"),
+                    thumbnail != null ? thumbnail.optString("url") : null,
+                    snippet.optString("channelTitle")
+            ));
+        }
+        return youTubeItems;
     }
 }
